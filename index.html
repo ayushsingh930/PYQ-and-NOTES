@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PYQ NOTEBOOK (RGPV Edition) — Engineering Lab Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Deep Navy Desk Environment -->
+  <div class="desk-environment">
+    <!-- Top Navigation Bar -->
+    <header class="top-nav" role="banner">
+      <div class="nav-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <!-- Fountain Pen & Notebook Emblem SVG -->
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="5" width="22" height="26" rx="3" fill="#13294B" stroke="#60A5FA" stroke-width="1.5"/>
+            <line x1="9" y1="5" x2="9" y2="31" stroke="#EF4444" stroke-width="1.2" stroke-opacity="0.7"/>
+            <line x1="12" y1="12" x2="22" y2="12" stroke="#93C5FD" stroke-width="1.2" stroke-opacity="0.5"/>
+            <line x1="12" y1="17" x2="22" y2="17" stroke="#93C5FD" stroke-width="1.2" stroke-opacity="0.5"/>
+            <line x1="12" y1="22" x2="18" y2="22" stroke="#93C5FD" stroke-width="1.2" stroke-opacity="0.5"/>
+            <!-- Fountain Pen Nib -->
+            <path d="M29.5 6.5L32.5 9.5L21.5 24.5L17 26L18.5 21.5L29.5 6.5Z" fill="#F8FAFC" stroke="#0B192C" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M26.5 10.5L29.5 13.5" stroke="#3B82F6" stroke-width="1.4"/>
+            <circle cx="21" cy="21" r="1" fill="#0B192C"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title">PYQ NOTEBOOK</span>
+            <span class="edition-tag">RGPV EDITION</span>
+          </div>
+          <span class="brand-subtitle">RGPV Bhopal (M.P.)</span>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="nav-search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          class="nav-search-input"
+          placeholder="Search subject code, name, or year (e.g., CS-501 Theory of Computation)..."
+          aria-label="Search subject code, name, or year"
+        />
+        <kbd class="search-shortcut" title="Press / to focus">/</kbd>
+      </div>
+
+      <!-- Top Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-nav="home">Home</button>
+        <button class="nav-tab" data-nav="universities">All Universities</button>
+        <button class="nav-tab" data-nav="courses">Courses</button>
+        <button class="nav-tab" data-nav="syllabus">Syllabus Tracker</button>
+        <button class="nav-tab" data-nav="saved">
+          Saved Papers
+          <span class="nav-badge" id="savedCountBadge">2</span>
+        </button>
+        <button class="nav-tab nav-tab-profile" data-nav="profile">
+          <span class="profile-avatar">AS</span>
+          <span>Profile</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Desk Workspace: Physical Open Ruled Spiral Notebook -->
+    <main class="notebook-stage">
+      <div class="notebook-shell">
+        <!-- Layered paper depth edges -->
+        <div class="notebook-page-edge edge-left" aria-hidden="true"></div>
+        <div class="notebook-page-edge edge-right" aria-hidden="true"></div>
+
+        <!-- Left Sidebar: Numbered Notebook Divider Tabs -->
+        <aside class="notebook-sidebar" aria-label="Notebook Index & Filters">
+          <div class="sidebar-header">
+            <span class="sidebar-label">LAB INDEX</span>
+            <button id="resetFiltersBtn" class="reset-filters-btn" title="Reset all filters">Reset</button>
+          </div>
+
+          <!-- Divider Tab 01: Branch Selector -->
+          <section class="divider-section" aria-labelledby="branch-heading">
+            <div class="divider-tab-header">
+              <span class="divider-num">01</span>
+              <h2 id="branch-heading" class="divider-title">Branch Selector</h2>
+            </div>
+            <div class="branch-grid" id="branchSelector" role="group" aria-label="Select Engineering Branch">
+              <button class="branch-pill active" data-branch="ALL">All</button>
+              <button class="branch-pill" data-branch="CS">CS</button>
+              <button class="branch-pill" data-branch="IT">IT</button>
+              <button class="branch-pill" data-branch="ME">ME</button>
+              <button class="branch-pill" data-branch="CE">CE</button>
+              <button class="branch-pill" data-branch="EC">EC</button>
+              <button class="branch-pill" data-branch="EE">EE</button>
+            </div>
+          </section>
+
+          <!-- Divider Tab 02: Semesters -->
+          <section class="divider-section" aria-labelledby="semester-heading">
+            <div class="divider-tab-header">
+              <span class="divider-num">02</span>
+              <h2 id="semester-heading" class="divider-title">Semesters</h2>
+            </div>
+            <div class="semester-grid" id="semesterSelector" role="group" aria-label="Select Semester">
+              <button class="sem-pill active" data-sem="ALL">All</button>
+              <button class="sem-pill" data-sem="1st">1st</button>
+              <button class="sem-pill" data-sem="2nd">2nd</button>
+              <button class="sem-pill" data-sem="3rd">3rd</button>
+              <button class="sem-pill" data-sem="4th">4th</button>
+              <button class="sem-pill" data-sem="5th">5th</button>
+              <button class="sem-pill" data-sem="6th">6th</button>
+              <button class="sem-pill" data-sem="7th">7th</button>
+              <button class="sem-pill" data-sem="8th">8th</button>
+            </div>
+          </section>
+
+          <!-- Divider Tab 03: Exam Type -->
+          <section class="divider-section" aria-labelledby="exam-heading">
+            <div class="divider-tab-header">
+              <span class="divider-num">03</span>
+              <h2 id="exam-heading" class="divider-title">Exam Type</h2>
+            </div>
+            <div class="exam-list" id="examTypeSelector" role="group" aria-label="Select Exam Type">
+              <button class="exam-pill active" data-exam="ALL">
+                <span class="exam-dot"></span>
+                <span>All Examinations</span>
+              </button>
+              <button class="exam-pill" data-exam="End-Sem">
+                <span class="exam-dot end-sem"></span>
+                <span>End-Sem</span>
+              </button>
+              <button class="exam-pill" data-exam="Mid-Sem">
+                <span class="exam-dot mid-sem"></span>
+                <span>Mid-Sem</span>
+              </button>
+              <button class="exam-pill" data-exam="Gate-level">
+                <span class="exam-dot gate"></span>
+                <span>Gate-level</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Lab Notebook Metadata Stamp -->
+          <div class="sidebar-stamp">
+            <div class="stamp-row">
+              <span class="stamp-key">SESSION</span>
+              <span class="stamp-val">2024–25</span>
+            </div>
+            <div class="stamp-row">
+              <span class="stamp-key">BOARD</span>
+              <span class="stamp-val">RGPV, BHOPAL</span>
+            </div>
+            <div class="stamp-row">
+              <span class="stamp-key">SCHEME</span>
+              <span class="stamp-val">CBCS / AICTE</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Metallic Twin-Wire Spiral Spine -->
+        <div class="spiral-spine" aria-hidden="true" id="spiralSpine"></div>
+
+        <!-- Central Ruled Notebook Body -->
+        <section class="notebook-page" aria-label="Question Papers Archive">
+          <!-- Vertical Margin Rules (Red & Navy) -->
+          <div class="vertical-margin-red" aria-hidden="true"></div>
+          <div class="vertical-margin-navy" aria-hidden="true"></div>
+
+          <!-- Top Page Header (Above the First Rule) -->
+          <div class="page-header-strip">
+            <div class="page-heading-group">
+              <div class="page-breadcrumb">
+                <span id="activeViewLabel">RGPV Archive</span>
+                <span class="sep">/</span>
+                <span id="activeFilterSummary">All Branches · All Semesters</span>
+              </div>
+              <h1 class="page-title" id="pageMainTitle">Previous Year Question Papers</h1>
+            </div>
+
+            <div class="page-meta-boxes">
+              <div class="meta-box">
+                <span class="meta-box-label">PAPERS</span>
+                <span class="meta-box-value" id="paperCountValue">6</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-box-label">PAGE NO.</span>
+                <span class="meta-box-value">01</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ruled Paper Content Area -->
+          <div class="ruled-body" id="ruledBody">
+            <!-- Tabular Column Header aligned to ruling -->
+            <div class="pyq-table-header">
+              <span class="col-code">CODE &amp; SUBJECT</span>
+              <span class="col-tags">CLASSIFICATION</span>
+              <span class="col-actions">RESOURCES &amp; ACTIONS</span>
+            </div>
+
+            <!-- Dynamic PYQ Cards List -->
+            <div id="pyqList" class="pyq-list" role="list"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state hidden">
+              <p class="empty-title">No matching question papers found on this page.</p>
+              <p class="empty-sub">Try clearing your search query or switching branch/semester divider tabs.</p>
+              <button id="emptyResetBtn" class="btn-action btn-primary">Show All Papers</button>
+            </div>
+          </div>
+
+          <!-- Bottom Notebook Bar -->
+          <footer class="notebook-bottom-bar">
+            <div class="bottom-left-group">
+              <div class="verified-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>100% Verified Solutions</span>
+              </div>
+
+              <button class="syllabus-tracker-pill" id="openSyllabusTrackerBtn" type="button">
+                <span class="tracker-label">Syllabus Progress Tracker</span>
+                <span class="tracker-bar-wrap">
+                  <span class="tracker-bar-fill" style="width: 68%"></span>
+                </span>
+                <span class="tracker-pct">68%</span>
+              </button>
+            </div>
+
+            <!-- Request Paper Bookmark Ribbon -->
+            <button class="request-ribbon" id="requestPaperBtn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+              </svg>
+              <span>Request Paper</span>
+            </button>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Modal Overlay (Solutions, Quick Notes, PDF Preview, Request Paper, Syllabus) -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-notebook-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" id="modalEyebrow">RGPV VERIFIED RESOURCE</span>
+          <h3 class="modal-title" id="modalTitle">Resource Title</h3>
+        </div>
+        <button class="modal-close-btn" id="modalCloseBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
