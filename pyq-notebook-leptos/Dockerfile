@@ -1,5 +1,5 @@
 # Stage 1: Build Leptos WASM + Tailwind CSS Frontend
-FROM rust:1.85-bookworm AS frontend-builder
+FROM rust:1.88-slim AS frontend-builder
 RUN rustup target add wasm32-unknown-unknown \
     && cargo install trunk --locked
 WORKDIR /app
@@ -8,7 +8,7 @@ COPY src ./src
 RUN trunk build --release
 
 # Stage 2: Build Axum + SQLx (PostgreSQL) Backend
-FROM rust:1.85-bookworm AS backend-builder
+FROM rust:1.88-slim AS backend-builder
 WORKDIR /app/backend
 COPY backend/Cargo.toml ./
 COPY backend/migrations ./migrations
