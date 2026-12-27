@@ -1,4 +1,4 @@
--- Scalable Indian Technical Universities Schema
+-- Scalable Indian Technical Universities Schema (Question Papers Only)
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS universities (
@@ -49,8 +49,6 @@ CREATE TABLE IF NOT EXISTS papers (
     session TEXT NOT NULL,
     exam_type TEXT NOT NULL,
     pdf_url TEXT NOT NULL,
-    solution_status TEXT NOT NULL,
-    solution_preview TEXT NOT NULL,
     marks INTEGER NOT NULL DEFAULT 70
 );
 

@@ -3,14 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS-501: Theory of Computation (Dec 2023) — PYQ NOTEBOOK Viewer</title>
+  <title>Question Paper Viewer — PYQ NOTEBOOK (RGPV Edition)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="viewer.css" />
+  <style>
+    .single-notebook-page {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      min-height: calc(100vh - 130px);
+      border-radius: 12px;
+      box-shadow: 0 30px 70px rgba(2, 6, 18, 0.7), 0 10px 24px rgba(2, 6, 18, 0.45);
+      transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translate3d(0, 0, 0);
+    }
+    .viewer-controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .ctrl-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .pdf-canvas-wrap {
+      overflow: auto;
+      padding: 8px 4px;
+    }
+    .pdf-zoom-stage {
+      transform-origin: top center;
+      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+  </style>
 </head>
 <body class="desk-body">
   <!-- Top Toolbar in Deep Navy Blue (#0B192C) -->
@@ -20,166 +61,72 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m15 18-6-6 6-6"/>
         </svg>
-        <span>Back to RGPV CS 5th Sem</span>
+        <span>Back to RGPV Archive</span>
       </a>
       <div class="doc-pill">
-        <span class="doc-code">CS-501</span>
+        <span class="doc-code" id="viewerPaperCode">CS-501</span>
         <span class="doc-sep">·</span>
-        <span class="doc-name">Theory of Computation (Dec 2023)</span>
+        <span class="doc-name" id="viewerPaperTitle">Theory of Computation (Dec 2023)</span>
       </div>
     </div>
 
-    <!-- Question Navigation Slider (Q1 to Q8) -->
-    <div class="toolbar-center" aria-label="Question Navigation Slider">
-      <div class="slider-header">
-        <span class="slider-label">QUESTION NAVIGATOR</span>
-        <span class="slider-active-q" id="activeQuestionBadge">Q1 of 8</span>
-      </div>
-      <div class="slider-track-wrap">
-        <span class="q-tick" data-q="1">Q1</span>
-        <input
-          id="questionSlider"
-          type="range"
-          min="1"
-          max="8"
-          step="1"
-          value="1"
-          class="q-slider"
-          aria-label="Question Navigation Slider Q1 to Q8"
-        />
-        <span class="q-tick" data-q="8">Q8</span>
-      </div>
+    <!-- Page Jump & Zoom +/- -->
+    <div class="viewer-controls-bar" aria-label="PDF Controls">
+      <button class="ctrl-btn" id="prevPageBtn" type="button">‹ Prev</button>
+      <span id="pageIndicator">Page 1 / 4</span>
+      <button class="ctrl-btn" id="nextPageBtn" type="button">Next ›</button>
+      <span style="color:#64748b;">|</span>
+      <button class="ctrl-btn" id="zoomOutBtn" type="button">−</button>
+      <span id="zoomIndicator">100%</span>
+      <button class="ctrl-btn" id="zoomInBtn" type="button">+</button>
     </div>
 
     <div class="toolbar-right">
       <button class="tool-btn" id="downloadPdfBtn" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        <span>Download PDF</span>
+        <span>Download Paper</span>
       </button>
 
       <button class="tool-btn" id="toggleNightModeBtn" type="button" aria-pressed="false">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-        </svg>
-        <span id="nightModeLabel">Toggle Night Mode</span>
+        <span id="nightModeLabel">Night Mode</span>
       </button>
 
       <button class="tool-btn" id="printBtn" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 6 2 18 2 18 9"/>
-          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-          <rect x="6" y="14" width="12" height="8"/>
-        </svg>
         <span>Print</span>
       </button>
     </div>
   </header>
 
-  <!-- Open Physical Ruled Notebook Stage (Split Two-Page Layout) -->
+  <!-- Single-Page Full-Width Question Paper Viewer on Ruled Notebook Canvas -->
   <main class="viewer-stage">
-    <div class="open-notebook">
-      <!-- Realistic Stacked Paper Edges -->
-      <div class="paper-stack stack-left" aria-hidden="true"></div>
-      <div class="paper-stack stack-right" aria-hidden="true"></div>
+    <section class="notebook-half single-notebook-page" aria-label="RGPV Question Paper Viewer">
+      <div class="margin-red left-margin" aria-hidden="true"></div>
+      <div class="page-folio">
+        <span id="folioPageLabel">PAGE 01 OF 04 · QUESTION PAPER</span>
+        <span class="folio-code">RGPV / B.TECH / V-SEM</span>
+      </div>
 
-      <!-- LEFT PAGE: Actual RGPV Question Paper -->
-      <section class="notebook-half left-page" aria-label="RGPV Question Paper">
-        <div class="margin-red left-margin" aria-hidden="true"></div>
-        <div class="page-folio">
-          <span>PAGE 01 · QUESTION PAPER</span>
-          <span class="folio-code">RGPV / B.TECH / V-SEM</span>
-        </div>
-
-        <div class="paper-official-header">
-          <div class="uni-banner">RAJIV GANDHI PROUDYOGIKI VISHWAVIDYALAYA, BHOPAL</div>
-          <div class="exam-subbanner">B.Tech. V Semester Examination, December 2023</div>
-          <h1 class="paper-subject-heading">CS-501: Theory of Computation</h1>
-          <div class="paper-rules-row">
-            <span>Time: Three Hours</span>
-            <span>Maximum Marks: 70</span>
+      <div class="pdf-canvas-wrap">
+        <div class="pdf-zoom-stage" id="pdfZoomStage">
+          <div class="paper-official-header">
+            <div class="uni-banner">RAJIV GANDHI PROUDYOGIKI VISHWAVIDYALAYA, BHOPAL</div>
+            <div class="exam-subbanner">B.Tech. V Semester Examination, December 2023</div>
+            <h1 class="paper-subject-heading" id="paperHeading">CS-501: Theory of Computation</h1>
+            <div class="paper-rules-row">
+              <span>Time: Three Hours</span>
+              <span>Maximum Marks: 70</span>
+            </div>
+            <p class="paper-note">
+              <strong>Note:</strong> Attempt any five questions. All questions carry equal marks (14 marks each).
+            </p>
           </div>
-          <p class="paper-note">
-            <strong>Note:</strong> Attempt any five questions. All questions carry equal marks (14 marks each).
-            Click any question below or use the Q1–Q8 slider to jump to its verified solution.
-          </p>
+
+          <div class="questions-container" id="questionsList" style="margin-top:16px;"></div>
         </div>
-
-        <div class="questions-container" id="questionsList"></div>
-      </section>
-
-      <!-- CENTER METALLIC TWIN-WIRE SPIRAL SPINE -->
-      <div class="center-spiral-spine" id="centerSpiralSpine" aria-hidden="true"></div>
-
-      <!-- RIGHT PAGE: IIT/Expert Verified Handwritten & Typed Step-by-Step Solution -->
-      <section class="notebook-half right-page" aria-label="Verified Step-by-Step Solution">
-        <div class="margin-red left-margin" aria-hidden="true"></div>
-        <div class="page-folio">
-          <span>PAGE 02 · VERIFIED SOLUTION</span>
-          <span class="verified-chip">✓ IIT / EXPERT VERIFIED</span>
-        </div>
-
-        <div class="solution-header">
-          <div class="solution-eyebrow">IIT / EXPERT VERIFIED HANDWRITTEN &amp; TYPED STEP-BY-STEP SOLUTION</div>
-          <div class="solution-nav-pills" id="solutionQuickPills"></div>
-        </div>
-
-        <div class="solution-body" id="solutionContainer"></div>
-      </section>
-    </div>
-
-    <!-- Floating Sticky Action Bar -->
-    <div class="floating-action-bar" role="toolbar" aria-label="Document Actions">
-      <button class="fab-btn fab-ai" id="askAiBtn" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/>
-          <path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4Z"/>
-        </svg>
-        <span>Ask AI Assistant</span>
-      </button>
-
-      <div class="fab-divider" aria-hidden="true"></div>
-
-      <button class="fab-btn" id="bookmarkQuestionBtn" type="button" aria-pressed="false">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-        </svg>
-        <span id="bookmarkBtnLabel">Bookmark Question</span>
-      </button>
-
-      <div class="fab-divider" aria-hidden="true"></div>
-
-      <button class="fab-btn fab-warn" id="reportErrorBtn" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="8" x2="12" y2="12"/>
-          <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <span>Report Error</span>
-      </button>
-    </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Modal / Drawer for AI Assistant & Report Error -->
-  <div id="viewerModal" class="viewer-modal hidden" role="dialog" aria-modal="true" aria-labelledby="viewerModalTitle">
-    <div class="viewer-modal-card">
-      <div class="viewer-modal-head">
-        <div>
-          <span class="viewer-modal-eyebrow" id="viewerModalEyebrow">PYQ NOTEBOOK</span>
-          <h3 class="viewer-modal-title" id="viewerModalTitle">Assistant</h3>
-        </div>
-        <button class="viewer-modal-close" id="viewerModalClose" aria-label="Close">&times;</button>
-      </div>
-      <div class="viewer-modal-body" id="viewerModalBody"></div>
-    </div>
-  </div>
-
-  <!-- Toast -->
   <div id="viewerToast" class="viewer-toast hidden" role="status" aria-live="polite"></div>
-
   <script src="viewer.js"></script>
 </body>
 </html>

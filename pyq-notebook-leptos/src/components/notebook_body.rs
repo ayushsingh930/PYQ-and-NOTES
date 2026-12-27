@@ -249,7 +249,7 @@ pub fn NotebookBody(
                                                             </button>
                                                         </div>
                                                         <p class="mt-0.5 font-mono text-[11px] text-slate-500">
-                                                            {format!("{} · {} Marks · Solution: {}", paper.exam_type, paper.marks, paper.solution_status)}
+                                                            {format!("{} · {} Marks · RGPV Archive", paper.exam_type, paper.marks)}
                                                         </p>
                                                     </div>
 
@@ -266,27 +266,20 @@ pub fn NotebookBody(
                                                     </div>
 
                                                     <div class="flex flex-wrap items-center md:justify-end gap-2">
-                                                        <a
-                                                            href=download_url
-                                                            download
-                                                            class="gpu-press inline-flex items-center rounded-md bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162f52]"
-                                                        >
-                                                            "Download PDF"
-                                                        </a>
-                                                        <button
-                                                            type="button"
-                                                            class="gpu-press rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                                                            on:click=move |_| on_view_paper.call(paper_id)
-                                                        >
-                                                            "View Paper"
-                                                        </button>
                                                         <button
                                                             type="button"
                                                             class="gpu-press rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
                                                             on:click=move |_| on_view_paper.call(paper_id)
                                                         >
-                                                            "View Solution"
+                                                            "View Paper"
                                                         </button>
+                                                        <a
+                                                            href=download_url
+                                                            download
+                                                            class="gpu-press inline-flex items-center rounded-md bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162f52]"
+                                                        >
+                                                            "Download Paper"
+                                                        </a>
                                                     </div>
                                                 </article>
                                             }

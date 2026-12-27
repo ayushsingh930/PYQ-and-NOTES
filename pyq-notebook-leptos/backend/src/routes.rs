@@ -41,7 +41,6 @@ pub async fn list_papers(
             u.slug AS university_slug,
             'RGPV' AS university_badge,
             p.pdf_url,
-            p.solution_status,
             p.marks
          FROM papers p
          JOIN subjects s ON p.subject_id = s.id
@@ -109,8 +108,6 @@ pub async fn get_paper_by_id(
             sem.label AS semester_label,
             u.name AS university_name,
             p.pdf_url,
-            p.solution_status,
-            p.solution_preview,
             p.marks
          FROM papers p
          JOIN subjects s ON p.subject_id = s.id
@@ -150,8 +147,6 @@ pub async fn serve_paper_pdf(
             sem.label AS semester_label,
             u.name AS university_name,
             p.pdf_url,
-            p.solution_status,
-            p.solution_preview,
             p.marks
          FROM papers p
          JOIN subjects s ON p.subject_id = s.id
@@ -184,7 +179,6 @@ pub async fn serve_paper_pdf(
         headers.insert(header::CONTENT_DISPOSITION, val);
     }
 
-    // Stream physical PDF from disk if present; otherwise stream a valid generated PDF
     let local_path = paper.pdf_url.trim_start_matches('/');
     if let Ok(file) = tokio::fs::File::open(local_path).await {
         let stream = ReaderStream::new(file);
@@ -224,10 +218,9 @@ fn build_minimal_rgpv_pdf(paper: &PaperDetailDto) -> Vec<u8> {
     ));
     let line3 = pdf_escape(&format!("Branch: {} ({})", paper.branch_name, paper.branch_code));
     let line4 = pdf_escape("Note: Attempt any five questions. All questions carry equal marks.");
-    let line5 = pdf_escape(&format!("Verified Solution Summary: {}", paper.solution_preview));
 
     let content = format!(
-        "BT\n/F1 14 Tf\n50 760 Td\n({line1}) Tj\n0 -24 Td\n/F1 12 Tf\n({line2}) Tj\n0 -20 Td\n/F1 10 Tf\n({line3}) Tj\n0 -22 Td\n({line4}) Tj\n0 -28 Td\n({line5}) Tj\nET\n"
+        "BT\n/F1 14 Tf\n50 760 Td\n({line1}) Tj\n0 -24 Td\n/F1 12 Tf\n({line2}) Tj\n0 -20 Td\n/F1 10 Tf\n({line3}) Tj\n0 -22 Td\n({line4}) Tj\nET\n"
     );
 
     let obj1 = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";

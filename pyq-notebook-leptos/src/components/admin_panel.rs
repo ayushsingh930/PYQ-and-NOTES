@@ -42,7 +42,6 @@ pub fn AdminPanel(
     let (admin_user, set_admin_user) = create_signal(String::new());
     let (status_banner, set_status_banner) = create_signal(Option::<String>::None);
 
-    // Login form state
     let (login_user, set_login_user) = create_signal("admin".to_string());
     let (login_pass, set_login_pass) = create_signal(String::new());
 
@@ -59,12 +58,11 @@ pub fn AdminPanel(
     let (sub_code, set_sub_code) = create_signal(String::new());
     let (sub_name, set_sub_name) = create_signal(String::new());
 
-    // Upload PDF form state
+    // Upload Question Paper PDF form state (no solution/notes fields)
     let (up_subject_code, set_up_subject_code) = create_signal("CS-501".to_string());
     let (up_year, set_up_year) = create_signal("2024".to_string());
     let (up_session, set_up_session) = create_signal("Dec 2024".to_string());
     let (up_exam_type, set_up_exam_type) = create_signal("End-Sem".to_string());
-    let (up_notes, set_up_notes) = create_signal(String::new());
     let (selected_file, set_selected_file) = create_signal(Option::<web_sys::File>::None);
     let (upload_progress, set_upload_progress) = create_signal(0_u8);
     let (is_dragging, set_is_dragging) = create_signal(false);
@@ -141,7 +139,6 @@ pub fn AdminPanel(
         let _ = fd.append_with_str("year", &up_year.get());
         let _ = fd.append_with_str("session", &up_session.get());
         let _ = fd.append_with_str("exam_type", &up_exam_type.get());
-        let _ = fd.append_with_str("solution_preview", &up_notes.get());
         let _ = fd.append_with_blob("file", &file);
 
         spawn_local(async move {
@@ -156,31 +153,12 @@ pub fn AdminPanel(
             match resp {
                 Ok(r) if r.ok() => {
                     set_upload_progress.set(100);
-                    set_status_banner.set(Some("PDF uploaded to /uploads & saved to SQLite!".to_string()));
+                    set_status_banner.set(Some("Question Paper PDF uploaded to /uploads & saved to SQLite!".to_string()));
                     on_refresh_papers.call(());
                 }
                 _ => {
                     set_upload_progress.set(0);
                     set_status_banner.set(Some("Upload failed (ensure valid PDF <= 25MB & subject exists).".to_string()));
-                }
-            }
-        });
-    };
-
-    let mark_verified = move |id: i64| {
-        let Some(token) = jwt_token.get() else { return; };
-        spawn_local(async move {
-            let body = serde_json::json!({ "solution_status": "Verified" });
-            let resp = Request::patch(&format!("{API_BASE}/api/admin/papers/{id}"))
-                .header("Authorization", &format!("Bearer {token}"))
-                .json(&body)
-                .unwrap()
-                .send()
-                .await;
-            if let Ok(r) = resp {
-                if r.ok() {
-                    set_status_banner.set(Some(format!("Paper #{id} marked as Verified.")));
-                    on_refresh_papers.call(());
                 }
             }
         });
@@ -204,7 +182,6 @@ pub fn AdminPanel(
 
     view! {
         <div class="min-h-screen flex flex-col bg-[#0B192C]">
-            // Admin Top Navy Toolbar
             <header class="sticky top-0 z-40 border-b border-slate-400/20 bg-[#0B192C]/95 px-6 py-3 text-white shadow-lg">
                 <div class="mx-auto flex max-w-[1380px] items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
@@ -217,7 +194,7 @@ pub fn AdminPanel(
                         </button>
                         <div>
                             <span class="font-mono text-[10px] tracking-widest text-blue-300">"ADMIN CONSOLE · /admin"</span>
-                            <h1 class="text-sm font-bold">"PYQ NOTEBOOK — Secure Management"</h1>
+                            <h1 class="text-sm font-bold">"PYQ NOTEBOOK — Question Paper Management"</h1>
                         </div>
                     </div>
                     {move || jwt_token.get().map(|_| view! {
@@ -282,7 +259,7 @@ pub fn AdminPanel(
                             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 // Form 1: Add University / Course / Branch / Sem / Subject
                                 <form on:submit=do_save_hierarchy class="rounded-xl border border-slate-300 bg-white/90 p-5 shadow-sm space-y-3">
-                                    <h2 class="text-sm font-bold text-slate-900">"1. Add University, Branch, Semester & Subject"</h2>
+                                    <h2 class="text-sm font-bold text-slate-900">"1. Add University, Course, Branch, Semester & Subject"</h2>
                                     <div class="grid grid-cols-2 gap-2.5 text-xs">
                                         <input type="text" placeholder="Univ slug (rgpv)" class="h-8 rounded border border-slate-300 px-2.5" prop:value=univ_slug on:input=move |e| set_univ_slug.set(event_target_value(&e)) />
                                         <input type="text" placeholder="University Name" class="h-8 rounded border border-slate-300 px-2.5" prop:value=univ_name on:input=move |e| set_univ_name.set(event_target_value(&e)) />
@@ -301,24 +278,22 @@ pub fn AdminPanel(
                                     </button>
                                 </form>
 
-                                // Form 2: Drag-and-Drop PDF Upload
+                                // Form 2: Drag-and-Drop Question Paper PDF Upload (No solution/notes fields)
                                 <form on:submit=do_upload_pdf class="rounded-xl border border-slate-300 bg-white/90 p-5 shadow-sm space-y-3">
-                                    <h2 class="text-sm font-bold text-slate-900">"2. Upload Real PDF & Solution Notes"</h2>
+                                    <h2 class="text-sm font-bold text-slate-900">"2. Upload Question Paper PDF"</h2>
                                     <div class="grid grid-cols-2 gap-2.5 text-xs">
                                         <input type="text" required placeholder="Subject Code (CS-501)" class="h-8 rounded border border-slate-300 px-2.5" prop:value=up_subject_code on:input=move |e| set_up_subject_code.set(event_target_value(&e)) />
                                         <input type="number" required placeholder="Year (2024)" class="h-8 rounded border border-slate-300 px-2.5" prop:value=up_year on:input=move |e| set_up_year.set(event_target_value(&e)) />
                                         <input type="text" required placeholder="Session (Dec 2024)" class="h-8 rounded border border-slate-300 px-2.5" prop:value=up_session on:input=move |e| set_up_session.set(event_target_value(&e)) />
                                         <input type="text" required placeholder="Exam Type (End-Sem)" class="h-8 rounded border border-slate-300 px-2.5" prop:value=up_exam_type on:input=move |e| set_up_exam_type.set(event_target_value(&e)) />
                                     </div>
-                                    <textarea rows="2" placeholder="Solution Markdown / Notes summary..." class="w-full rounded border border-slate-300 p-2 text-xs" prop:value=up_notes on:input=move |e| set_up_notes.set(event_target_value(&e))></textarea>
 
-                                    // Drag-and-Drop Zone
                                     <div
                                         class=move || {
                                             if is_dragging.get() {
-                                                "rounded-lg border-2 border-dashed border-blue-600 bg-blue-50 p-4 text-center text-xs"
+                                                "rounded-lg border-2 border-dashed border-blue-600 bg-blue-50 p-5 text-center text-xs"
                                             } else {
-                                                "rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs"
+                                                "rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs"
                                             }
                                         }
                                         on:dragover=move |ev: web_sys::DragEvent| {
@@ -339,7 +314,7 @@ pub fn AdminPanel(
                                         <p class="font-medium text-slate-700">
                                             {move || match selected_file.get() {
                                                 Some(f) => format!("Selected: {}", f.name()),
-                                                None => "Drag & drop PDF here, or choose file below".to_string(),
+                                                None => "Drag & drop Question Paper PDF here, or choose file below".to_string(),
                                             }}
                                         </p>
                                         <input
@@ -369,12 +344,12 @@ pub fn AdminPanel(
                                     }}
 
                                     <button type="submit" class="gpu-press rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-600">
-                                        "Upload PDF to /uploads"
+                                        "Upload Question Paper PDF"
                                     </button>
                                 </form>
                             </div>
 
-                            // Table 3: Manage / Verify / Delete Papers
+                            // Table 3: Manage Papers (Delete only)
                             <div class="mt-6 rounded-xl border border-slate-300 bg-white/95 p-5 shadow-sm">
                                 <h2 class="mb-3 text-sm font-bold text-slate-900">"3. Manage Question Papers"</h2>
                                 <div class="space-y-2">
@@ -384,24 +359,15 @@ pub fn AdminPanel(
                                             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs">
                                                 <div>
                                                     <span class="font-semibold text-slate-900">{format!("{}: {} ({})", p.code, p.subject, p.session)}</span>
-                                                    <span class="ml-2 font-mono text-[11px] text-slate-500">{format!("[{}]", p.solution_status)}</span>
+                                                    <span class="ml-2 font-mono text-[11px] text-slate-500">{format!("[{} · {}]", p.branch_code, p.exam_type)}</span>
                                                 </div>
-                                                <div class="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        class="gpu-press rounded bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-500"
-                                                        on:click=move |_| mark_verified(pid)
-                                                    >
-                                                        "Mark Verified"
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="gpu-press rounded bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-500"
-                                                        on:click=move |_| delete_paper(pid)
-                                                    >
-                                                        "Delete"
-                                                    </button>
-                                                </div>
+                                                <button
+                                                    type="button"
+                                                    class="gpu-press rounded bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-500"
+                                                    on:click=move |_| delete_paper(pid)
+                                                >
+                                                    "Delete"
+                                                </button>
                                             </div>
                                         }
                                     }).collect_view()}

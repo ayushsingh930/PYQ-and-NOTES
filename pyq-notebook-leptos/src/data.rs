@@ -21,7 +21,6 @@ pub struct ApiPaper {
     pub university_slug: String,
     pub university_badge: String,
     pub pdf_url: String,
-    pub solution_status: String,
     pub marks: i64,
 }
 
@@ -39,8 +38,6 @@ pub struct ApiPaperDetail {
     pub semester_label: String,
     pub university_name: String,
     pub pdf_url: String,
-    pub solution_status: String,
-    pub solution_preview: String,
     pub marks: i64,
 }
 

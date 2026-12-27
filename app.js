@@ -280,14 +280,11 @@
         </div>
 
         <div class="pyq-actions-col">
+          <button class="btn-action btn-secondary" data-action="view" data-id="${paper.id}">
+            View Paper
+          </button>
           <button class="btn-action btn-primary" data-action="download" data-id="${paper.id}">
-            Download PDF
-          </button>
-          <button class="btn-action btn-secondary" data-action="solution" data-id="${paper.id}">
-            View Hand-written Solution
-          </button>
-          <button class="btn-action btn-ghost" data-action="notes" data-id="${paper.id}">
-            Quick Notes
+            Download Paper
           </button>
         </div>
       `;
@@ -329,51 +326,14 @@
       return;
     }
 
+    if (action === 'view') {
+      window.location.href = `viewer.html?paper=${encodeURIComponent(paper.code)}`;
+      return;
+    }
+
     if (action === 'download') {
-      showToast(`Preparing ${paper.code}_${paper.session.replace(/\s+/g, '_')}_RGPV.pdf (${paper.pages} pages)...`);
-      openModal(
-        'VERIFIED PDF ARCHIVE · RGPV BHOPAL',
-        `${paper.code}: ${paper.title} (${paper.session})`,
-        `
-          <p style="margin-bottom:12px;"><strong>Paper Code:</strong> ${paper.code} &nbsp;|&nbsp; <strong>Branch:</strong> ${paper.branchBadge} &nbsp;|&nbsp; <strong>Semester:</strong> ${paper.semBadge}</p>
-          <p style="margin-bottom:14px;"><strong>Examination:</strong> ${paper.examType} (${paper.marks} Marks, ${paper.pages} Pages, High-Resolution Scan)</p>
-          <div style="padding:14px; border:1px dashed #94A3B8; border-radius:8px; background:#FFFFFF;">
-            <p style="font-family:var(--font-mono); font-size:12px; color:#334155;">
-              ✓ Clean OCR-indexed PDF ready for offline study.<br/>
-              ✓ Includes official RGPV marking scheme &amp; section-wise weightage.
-            </p>
-          </div>
-        `
-      );
+      showToast(`Downloading ${paper.code}_${paper.session.replace(/\s+/g, '_')}_RGPV.pdf (${paper.pages} pages)...`);
       return;
-    }
-
-    if (action === 'solution') {
-      if (paper.id === 'cs-501-dec-2023') {
-        window.location.href = 'viewer.html';
-        return;
-      }
-      const lines = paper.handwrittenSolution.map((l) => `<p>${l}</p>`).join('');
-      openModal(
-        '100% VERIFIED HAND-WRITTEN SOLUTION',
-        `${paper.code}: ${paper.title} (${paper.session})`,
-        `
-          <div class="handwritten-sheet">
-            <h4>VERIFIED BY RGPV TOPPERS &amp; FACULTY PANEL</h4>
-            ${lines}
-          </div>
-        `
-      );
-      return;
-    }
-
-    if (action === 'notes') {
-      const bullets = paper.quickNotes.map((n) => `<li>${n}</li>`).join('');
-      openModal(
-        'QUICK REVISION NOTES & FORMULAS',
-        `${paper.code}: ${paper.title}`,
-        `<ul class="notes-list">${bullets}</ul>`
-      );
     }
   }
 

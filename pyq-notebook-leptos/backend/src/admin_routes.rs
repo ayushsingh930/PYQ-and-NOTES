@@ -35,8 +35,8 @@ pub struct HierarchyResponse {
 
 #[derive(Debug, Deserialize)]
 pub struct UpdatePaperRequest {
-    pub solution_status: Option<String>,
-    pub solution_preview: Option<String>,
+    pub year: Option<i64>,
+    pub session: Option<String>,
     pub exam_type: Option<String>,
     pub marks: Option<i64>,
 }
@@ -142,8 +142,6 @@ pub async fn upload_paper_multipart(
     let mut year: i64 = 2024;
     let mut session = String::from("Dec 2024");
     let mut exam_type = String::from("End-Sem");
-    let mut solution_status = String::from("Pending");
-    let mut solution_preview = String::from("Uploaded via Admin Panel.");
     let mut marks: i64 = 70;
     let mut pdf_bytes: Option<(String, Vec<u8>)> = None;
 
@@ -160,8 +158,6 @@ pub async fn upload_paper_multipart(
             }
             "session" => session = field.text().await.unwrap_or_default(),
             "exam_type" => exam_type = field.text().await.unwrap_or_default(),
-            "solution_status" => solution_status = field.text().await.unwrap_or_default(),
-            "solution_preview" => solution_preview = field.text().await.unwrap_or_default(),
             "marks" => {
                 marks = field.text().await.unwrap_or_default().parse().unwrap_or(70);
             }
@@ -227,16 +223,14 @@ pub async fn upload_paper_multipart(
 
     let pdf_url = format!("/uploads/{safe_name}");
     let paper_id: i64 = sqlx::query_scalar(
-        "INSERT INTO papers (subject_id, year, session, exam_type, pdf_url, solution_status, solution_preview, marks)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        "INSERT INTO papers (subject_id, year, session, exam_type, pdf_url, marks)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
     )
     .bind(subject_id)
     .bind(year)
     .bind(session.trim())
     .bind(exam_type.trim())
     .bind(&pdf_url)
-    .bind(solution_status.trim())
-    .bind(solution_preview.trim())
     .bind(marks)
     .fetch_one(&pool)
     .await
@@ -245,7 +239,7 @@ pub async fn upload_paper_multipart(
     Ok(Json(UploadPaperResponse {
         id: paper_id,
         pdf_url,
-        message: format!("Uploaded PDF & registered paper #{paper_id}"),
+        message: format!("Uploaded Question Paper PDF & registered paper #{paper_id}"),
     }))
 }
 
@@ -255,17 +249,16 @@ pub async fn update_paper(
     Path(id): Path<i64>,
     Json(req): Json<UpdatePaperRequest>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let status = req.solution_status.unwrap_or_else(|| "Verified".to_string());
     let rows = sqlx::query(
         "UPDATE papers
-         SET solution_status = ?,
-             solution_preview = COALESCE(?, solution_preview),
+         SET year = COALESCE(?, year),
+             session = COALESCE(?, session),
              exam_type = COALESCE(?, exam_type),
              marks = COALESCE(?, marks)
          WHERE id = ?",
     )
-    .bind(&status)
-    .bind(req.solution_preview)
+    .bind(req.year)
+    .bind(req.session)
     .bind(req.exam_type)
     .bind(req.marks)
     .bind(id)
@@ -278,11 +271,7 @@ pub async fn update_paper(
         return Err((StatusCode::NOT_FOUND, format!("Paper {id} not found")));
     }
 
-    Ok(Json(serde_json::json!({
-        "id": id,
-        "solution_status": status,
-        "updated": true
-    })))
+    Ok(Json(serde_json::json!({ "id": id, "updated": true })))
 }
 
 pub async fn delete_paper(

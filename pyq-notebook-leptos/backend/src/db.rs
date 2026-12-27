@@ -33,7 +33,6 @@ async fn seed_rgpv_data(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     .fetch_one(pool)
     .await?;
 
-    // Additional All-India Universities (ready to scale with zero layout changes)
     let upcoming_univs = [
         ("aktu", "Dr. A.P.J. Abdul Kalam Technical University (AKTU)", "Lucknow", "Uttar Pradesh"),
         ("sppu", "Savitribai Phule Pune University (SPPU)", "Pune", "Maharashtra"),
@@ -104,28 +103,28 @@ async fn seed_rgpv_data(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         }
     }
 
-    // (branch, sem, subject_code, subject_name, year, session, exam_type, solution_status, preview)
+    // (branch, sem, subject_code, subject_name, year, session, exam_type)
     let seed_papers = [
-        ("CS", 1, "MA-110", "Mathematics-I", 2022, "Dec 2022", "End-Sem", "Verified", "Rolle's Theorem, Taylor series expansion, and partial differentiation derivations."),
-        ("CS", 2, "BT-201", "Engineering Physics", 2023, "June 2023", "End-Sem", "Verified", "Heisenberg uncertainty principle, Michelson interferometer, and Maxwell's equations."),
-        ("CS", 3, "CS-303", "Data Structures", 2021, "Dec 2021", "End-Sem", "Verified", "AVL tree rotations, Dijkstra shortest path trace, and QuickSort recurrence."),
-        ("CS", 4, "CS-402", "Analysis & Design of Algorithms", 2024, "June 2024", "End-Sem", "Verified", "Master Theorem for T(n) = 2T(n/2) + n log n, 0/1 Knapsack DP, and Bellman-Ford."),
-        ("CS", 4, "CS-402", "Analysis & Design of Algorithms", 2019, "May 2019", "End-Sem", "Verified", "Strassen's matrix multiplication and NP-completeness reduction."),
-        ("CS", 5, "CS-501", "Theory of Computation", 2023, "Dec 2023", "End-Sem", "Verified", "Minimal 4-state DFA for 'abb', Pumping Lemma proof for a^n b^n, and Chomsky Hierarchy."),
-        ("CS", 5, "CS-501", "Theory of Computation", 2018, "Nov 2018", "End-Sem", "Verified", "CFG to CNF conversion and Turing Machine for a^n b^n c^n."),
-        ("CS", 5, "CS-502", "Database Management Systems", 2024, "Oct 2024", "Mid-Sem", "Verified", "BCNF vs 3NF proof, conflict serializability precedence graph, and B+ tree trace."),
-        ("CS", 6, "CS-601", "Machine Learning", 2023, "May 2023", "Gate-level", "Verified", "Gradient descent convergence, SVM dual formulation, and Bias-Variance tradeoff."),
-        ("CS", 7, "CS-701", "Software Architectures", 2022, "Dec 2022", "End-Sem", "Verified", "Microservices vs Monolith trade-offs, MVC pattern, and CAP theorem."),
-        ("CS", 8, "CS-801", "Internet of Things", 2024, "May 2024", "End-Sem", "Pending", "MQTT vs CoAP protocol stack and 6LoWPAN header compression."),
-        ("IT", 5, "IT-502", "Database Management Systems", 2024, "May 2024", "End-Sem", "Verified", "Normalization up to BCNF, ACID properties, and Two-Phase Locking."),
-        ("IT", 6, "IT-601", "Computer Networks", 2024, "May 2024", "Gate-level", "Verified", "Stop-and-Wait efficiency, /26 subnetting, and TCP congestion control."),
-        ("EC", 3, "EC-303", "Digital Electronics", 2023, "Dec 2023", "End-Sem", "Verified", "4-variable K-Map minimization, JK Flip-Flop excitation table, and Mod-6 counter."),
-        ("ME", 4, "ME-401", "Engineering Thermodynamics", 2023, "Dec 2023", "End-Sem", "Verified", "Steady Flow Energy Equation (SFEE), Carnot efficiency, and Clausius inequality."),
-        ("CE", 5, "CE-503", "Structural Analysis", 2022, "Dec 2022", "End-Sem", "Verified", "Slope-deflection method for indeterminate beams and influence line diagrams."),
-        ("EE", 4, "EE-402", "Power Systems", 2021, "Dec 2021", "End-Sem", "Verified", "Per-unit impedance diagram, Gauss-Seidel load flow, and symmetrical fault analysis."),
+        ("CS", 1, "MA-110", "Mathematics-I", 2022, "Dec 2022", "End-Sem"),
+        ("CS", 2, "BT-201", "Engineering Physics", 2023, "June 2023", "End-Sem"),
+        ("CS", 3, "CS-303", "Data Structures", 2021, "Dec 2021", "End-Sem"),
+        ("CS", 4, "CS-402", "Analysis & Design of Algorithms", 2024, "June 2024", "End-Sem"),
+        ("CS", 4, "CS-402", "Analysis & Design of Algorithms", 2019, "May 2019", "End-Sem"),
+        ("CS", 5, "CS-501", "Theory of Computation", 2023, "Dec 2023", "End-Sem"),
+        ("CS", 5, "CS-501", "Theory of Computation", 2018, "Nov 2018", "End-Sem"),
+        ("CS", 5, "CS-502", "Database Management Systems", 2024, "Oct 2024", "Mid-Sem"),
+        ("CS", 6, "CS-601", "Machine Learning", 2023, "May 2023", "Gate-level"),
+        ("CS", 7, "CS-701", "Software Architectures", 2022, "Dec 2022", "End-Sem"),
+        ("CS", 8, "CS-801", "Internet of Things", 2024, "May 2024", "End-Sem"),
+        ("IT", 5, "IT-502", "Database Management Systems", 2024, "May 2024", "End-Sem"),
+        ("IT", 6, "IT-601", "Computer Networks", 2024, "May 2024", "Gate-level"),
+        ("EC", 3, "EC-303", "Digital Electronics", 2023, "Dec 2023", "End-Sem"),
+        ("ME", 4, "ME-401", "Engineering Thermodynamics", 2023, "Dec 2023", "End-Sem"),
+        ("CE", 5, "CE-503", "Structural Analysis", 2022, "Dec 2022", "End-Sem"),
+        ("EE", 4, "EE-402", "Power Systems", 2021, "Dec 2021", "End-Sem"),
     ];
 
-    for (branch, sem, sub_code, sub_name, year, session, exam_type, sol_status, preview) in seed_papers {
+    for (branch, sem, sub_code, sub_name, year, session, exam_type) in seed_papers {
         let sem_id = sem_ids[&(branch, sem)];
 
         let subject_id: i64 = sqlx::query_scalar(
@@ -147,16 +146,14 @@ async fn seed_rgpv_data(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         );
 
         sqlx::query(
-            "INSERT INTO papers (subject_id, year, session, exam_type, pdf_url, solution_status, solution_preview, marks)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO papers (subject_id, year, session, exam_type, pdf_url, marks)
+             VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(subject_id)
         .bind(year)
         .bind(session)
         .bind(exam_type)
         .bind(pdf_url)
-        .bind(sol_status)
-        .bind(preview)
         .bind(if exam_type == "Mid-Sem" { 20_i64 } else { 70_i64 })
         .execute(pool)
         .await?;
