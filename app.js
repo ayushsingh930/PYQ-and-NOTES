@@ -13,19 +13,7 @@
       examType: 'End-Sem',
       pages: 4,
       marks: 70,
-      saved: true,
-      handwrittenSolution: [
-        'Q1(a) Construct DFA over Σ = {a, b} accepting strings ending with "abb":',
-        'States Q = {q0, q1, q2, q3}, Start = q0, Accept = {q3}.',
-        'δ(q0, a) = q1, δ(q0, b) = q0 | δ(q1, a) = q1, δ(q1, b) = q2',
-        'δ(q2, a) = q1, δ(q2, b) = q3 | δ(q3, a) = q1, δ(q3, b) = q0.',
-        'Q2(b) Pumping Lemma for L = {a^n b^n | n ≥ 0}: Assume L is regular with pumping length p. Pick s = a^p b^p; any y ∈ a^+ shifts |a| > |b| when pumped (i=2), contradiction.'
-      ],
-      quickNotes: [
-        'Chomsky Hierarchy: Type-3 (Regular/FA) ⊂ Type-2 (CFL/PDA) ⊂ Type-1 (CSL/LBA) ⊂ Type-0 (RE/TM).',
-        'Myhill-Nerode Theorem: Minimum DFA states = number of equivalence classes of R_L.',
-        'Decidability: Halting problem is Recursively Enumerable (RE) but NOT recursive (undecidable).'
-      ]
+      saved: true
     },
     {
       id: 'cs-402-june-2024',
@@ -40,18 +28,7 @@
       examType: 'End-Sem',
       pages: 5,
       marks: 70,
-      saved: true,
-      handwrittenSolution: [
-        'Q1(b) Solve T(n) = 2T(n/2) + n log n using Master Theorem / Recursion Tree:',
-        'Here a = 2, b = 2 ⇒ n^(log_b a) = n^1. Since f(n) = n log n = Θ(n^1 log^1 n),',
-        'By Extended Master Theorem (Case 2, k = 1): T(n) = Θ(n log² n).',
-        'Q3(a) 0/1 Knapsack DP Recurrence: dp[i][w] = max(dp[i-1][w], val[i] + dp[i-1][w - wt[i]]) if wt[i] ≤ w.'
-      ],
-      quickNotes: [
-        'Dijkstra (Binary Heap): O((V + E) log V) — fails on negative weight edges.',
-        'Bellman-Ford: O(VE) — detects negative weight cycles.',
-        'Strassen’s Matrix Multiplication: 7 multiplications ⇒ T(n) = O(n^2.807).'
-      ]
+      saved: true
     },
     {
       id: 'ec-303-dec-2023',
@@ -66,18 +43,7 @@
       examType: 'End-Sem',
       pages: 4,
       marks: 70,
-      saved: false,
-      handwrittenSolution: [
-        'Q1(a) Minimize F(A,B,C,D) = Σm(0,1,2,5,8,9,10) using 4-variable K-Map:',
-        'Quad 1 (m0,m1,m8,m9) ⇒ B\'C\' | Quad 2 (m0,m2,m8,m10) ⇒ B\'D\' | Pair (m1,m5) ⇒ A\'C\'D.',
-        'Minimal SOP: F = B\'C\' + B\'D\' + A\'C\'D.',
-        'Q4(b) JK Flip-Flop Excitation Table: 0→0 (0,X), 0→1 (1,X), 1→0 (X,1), 1→1 (X,0).'
-      ],
-      quickNotes: [
-        'Universal Gates: NAND & NOR can realize any Boolean function.',
-        'Mod-N Counter requires ⌈log2 N⌉ flip-flops; Johnson counter with n FFs has 2n states.',
-        'Setup time (t_su) & Hold time (t_h): Data must be stable before and after clock edge.'
-      ]
+      saved: false
     },
     {
       id: 'cs-502-mid-2024',
@@ -92,16 +58,7 @@
       examType: 'Mid-Sem',
       pages: 2,
       marks: 20,
-      saved: false,
-      handwrittenSolution: [
-        'Q1. Prove BCNF is strictly stronger than 3NF:',
-        'In BCNF, for every non-trivial FD X → Y, X must be a superkey.',
-        '3NF additionally permits Y to be a prime attribute even if X is not a superkey.'
-      ],
-      quickNotes: [
-        'ACID Properties: Atomicity, Consistency, Isolation, Durability.',
-        'Conflict Serializability: Check for cycles in the precedence (serialization) graph.'
-      ]
+      saved: false
     },
     {
       id: 'it-601-gate-2024',
@@ -116,16 +73,7 @@
       examType: 'Gate-level',
       pages: 6,
       marks: 100,
-      saved: false,
-      handwrittenSolution: [
-        'Q2. Stop-and-Wait Efficiency η = 1 / (1 + 2a), where a = T_prop / T_trans.',
-        'For 1 Gbps link, 1000-byte frame, d = 20 km, v = 2×10^8 m/s:',
-        'T_trans = 8000 / 10^9 = 8 μs; T_prop = 20000 / (2×10^8) = 100 μs ⇒ a = 12.5 ⇒ η = 1/26 ≈ 3.85%.'
-      ],
-      quickNotes: [
-        'Subnetting: /26 mask = 255.255.255.192 ⇒ 64 total IPs, 62 usable hosts.',
-        'TCP Congestion Control: Slow Start (exponential) → Congestion Avoidance (linear).'
-      ]
+      saved: false
     },
     {
       id: 'me-401-dec-2023',
@@ -140,15 +88,7 @@
       examType: 'End-Sem',
       pages: 4,
       marks: 70,
-      saved: false,
-      handwrittenSolution: [
-        'Q1(a) Steady Flow Energy Equation (SFEE): h1 + V1²/2 + gZ1 + q = h2 + V2²/2 + gZ2 + w.',
-        'For an adiabatic nozzle (q = 0, w = 0, ΔZ ≈ 0): V2 = √(V1² + 2(h1 - h2)).'
-      ],
-      quickNotes: [
-        'Carnot Efficiency: η_max = 1 - T_L / T_H (temperatures in Kelvin).',
-        'Clausius Inequality: ∮ (δQ / T) ≤ 0 for any thermodynamic cycle.'
-      ]
+      saved: false
     }
   ];
 
@@ -160,7 +100,6 @@
     nav: 'home'
   };
 
-  // DOM Elements
   const spiralSpine = document.getElementById('spiralSpine');
   const pyqList = document.getElementById('pyqList');
   const emptyState = document.getElementById('emptyState');
@@ -178,7 +117,6 @@
   const modalCloseBtn = document.getElementById('modalCloseBtn');
   const toastEl = document.getElementById('toast');
 
-  // Render metallic twin-wire spiral rings
   function renderSpiralRings() {
     const ringCount = 19;
     const frag = document.createDocumentFragment();
@@ -224,7 +162,7 @@
       universities: ['All Universities', 'RGPV Bhopal & Partner Technical Universities'],
       courses: ['B.Tech Courses', 'Subject-Wise Engineering Question Bank'],
       syllabus: ['Syllabus Tracker', 'RGPV CBCS Unit-Wise Progress'],
-      saved: ['Saved Papers', 'Bookmarked Question Papers & Solutions'],
+      saved: ['Saved Papers', 'Bookmarked Question Papers'],
       profile: ['Student Profile', 'Ayush Singh · B.Tech CSE (RGPV Bhopal)']
     };
     const [crumb, title] = navTitles[state.nav] || navTitles.home;
@@ -333,7 +271,6 @@
 
     if (action === 'download') {
       showToast(`Downloading ${paper.code}_${paper.session.replace(/\s+/g, '_')}_RGPV.pdf (${paper.pages} pages)...`);
-      return;
     }
   }
 
@@ -353,7 +290,6 @@
     renderPapers();
   }
 
-  // Event Listeners
   document.getElementById('branchSelector').addEventListener('click', (e) => {
     const btn = e.target.closest('.branch-pill');
     if (!btn) return;
@@ -411,7 +347,6 @@
     renderPapers();
   });
 
-  // Keyboard shortcut '/' to focus search
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== searchInput && modalOverlay.classList.contains('hidden')) {
       e.preventDefault();
@@ -474,7 +409,7 @@
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       closeModal();
-      showToast('Paper request submitted! Our RGPV verification team will upload it within 24 hours.');
+      showToast('Paper request submitted! Our RGPV team will upload it within 24 hours.');
     });
   });
 
@@ -483,7 +418,6 @@
     if (e.target === modalOverlay) closeModal();
   });
 
-  // Initialize
   renderSpiralRings();
   renderPapers();
 })();

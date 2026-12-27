@@ -83,6 +83,17 @@
   });
   document.getElementById('printBtn').addEventListener('click', () => window.print());
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedPaper = urlParams.get('paper');
+  if (requestedPaper) {
+    const codeEl = document.getElementById('viewerPaperCode');
+    const titleEl = document.getElementById('viewerPaperTitle');
+    const headingEl = document.getElementById('paperHeading');
+    if (codeEl) codeEl.textContent = requestedPaper;
+    if (titleEl) titleEl.textContent = 'RGPV Question Paper';
+    if (headingEl) headingEl.textContent = `${requestedPaper}: RGPV Question Paper`;
+  }
+
   renderPage();
   applyZoom();
 })();

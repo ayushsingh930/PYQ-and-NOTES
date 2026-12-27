@@ -173,7 +173,7 @@ pub async fn upload_paper_multipart(
                 }
                 if !fname.to_lowercase().ends_with(".pdf") || !bytes.starts_with(b"%PDF-") {
                     return Err((
-                        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                        StatusCode::BAD_REQUEST,
                         "Only valid PDF files (%PDF-) are allowed".to_string(),
                     ));
                 }

@@ -15,10 +15,6 @@ services:
       ADMIN_PASS: "${ADMIN_PASS:-rgpv@2026}"
       JWT_SECRET: "${JWT_SECRET:-change-this-production-jwt-secret}"
     volumes:
-      - pyq_sqlite_data:/app/data
-      - pyq_pdf_uploads:/app/uploads
+      - ./data:/app/data
+      - ./uploads:/app/uploads
     restart: unless-stopped
-
-volumes:
-  pyq_sqlite_data:
-  pyq_pdf_uploads:

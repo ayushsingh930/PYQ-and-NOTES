@@ -1,0 +1,11 @@
+target/
+backend/target/
+dist/
+node_modules/
+.git/
+uploads/
+data/
+*.db
+*.db-shm
+*.db-wal
+.env

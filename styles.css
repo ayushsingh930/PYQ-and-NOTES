@@ -1090,25 +1090,6 @@ body {
   color: var(--ink-primary);
 }
 
-.handwritten-sheet {
-  font-family: var(--font-hand);
-  font-size: 20px;
-  line-height: 30px;
-  color: #1E3A8A;
-  background: rgba(255, 255, 255, 0.72);
-  border-left: 2px solid rgba(220, 38, 38, 0.35);
-  padding: 12px 18px;
-  border-radius: 6px;
-}
-
-.handwritten-sheet h4 {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: #991B1B;
-  margin-bottom: 6px;
-  letter-spacing: 0.04em;
-}
-
 .notes-list {
   list-style: disc;
   padding-left: 20px;
