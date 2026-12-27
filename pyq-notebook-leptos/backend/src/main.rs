@@ -24,11 +24,11 @@ async fn main() {
         .init();
 
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite://pyq_notebook.db?mode=rwc".to_string());
+        .expect("DATABASE_URL must be set (PostgreSQL / Supabase connection string)");
 
     let pool = db::init_db(&database_url)
         .await
-        .expect("Failed to initialize SQLite database and seed RGPV data");
+        .expect("Failed to connect to PostgreSQL and run startup migration");
 
     let cors = CorsLayer::new()
         .allow_origin(Any)

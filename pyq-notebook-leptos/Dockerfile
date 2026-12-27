@@ -7,7 +7,7 @@ COPY Cargo.toml Trunk.toml tailwind.config.js index.html ./
 COPY src ./src
 RUN trunk build --release
 
-# Stage 2: Build Axum + SQLx Backend
+# Stage 2: Build Axum + SQLx (PostgreSQL) Backend
 FROM rust:1.83-bookworm AS backend-builder
 WORKDIR /app/backend
 COPY backend/Cargo.toml ./
@@ -23,12 +23,9 @@ WORKDIR /app
 COPY --from=backend-builder /app/backend/target/release/pyq-notebook-backend /usr/local/bin/pyq-notebook-backend
 COPY --from=frontend-builder /app/dist /app/dist
 
-RUN mkdir -p /app/data /app/uploads
-
 ENV PORT=8080
-ENV DATABASE_URL=sqlite:///app/data/pyq_notebook.db?mode=rwc
-ENV UPLOADS_DIR=/app/uploads
 ENV STATIC_DIR=/app/dist
+ENV SUPABASE_URL=https://jwkqcoivuncohimonmgi.supabase.co
 
 EXPOSE 8080
 CMD ["pyq-notebook-backend"]

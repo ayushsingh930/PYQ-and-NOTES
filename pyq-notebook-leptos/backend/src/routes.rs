@@ -5,13 +5,12 @@ use axum::{
     response::Response,
     Json,
 };
-use sqlx::{QueryBuilder, Sqlite, SqlitePool};
-use tokio_util::io::ReaderStream;
+use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::models::{FileQuery, PaperDetailDto, PaperQuery, PaperSummaryDto, UniversityDto};
 
 pub async fn list_universities(
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
 ) -> Result<Json<Vec<UniversityDto>>, (StatusCode, String)> {
     let rows = sqlx::query_as::<_, UniversityDto>(
         "SELECT id, slug, name, city, state FROM universities ORDER BY name ASC",
@@ -24,10 +23,10 @@ pub async fn list_universities(
 }
 
 pub async fn list_papers(
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Query(params): Query<PaperQuery>,
 ) -> Result<Json<Vec<PaperSummaryDto>>, (StatusCode, String)> {
-    let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
+    let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
         "SELECT
             p.id,
             s.code AS code,
@@ -91,7 +90,7 @@ pub async fn list_papers(
 }
 
 pub async fn get_paper_by_id(
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Path(id): Path<i64>,
 ) -> Result<Json<PaperDetailDto>, (StatusCode, String)> {
     let row = sqlx::query_as::<_, PaperDetailDto>(
@@ -115,7 +114,7 @@ pub async fn get_paper_by_id(
          JOIN branches b ON sem.branch_id = b.id
          JOIN courses c ON b.course_id = c.id
          JOIN universities u ON c.university_id = u.id
-         WHERE p.id = ?",
+         WHERE p.id = $1",
     )
     .bind(id)
     .fetch_optional(&pool)
@@ -129,7 +128,7 @@ pub async fn get_paper_by_id(
 }
 
 pub async fn serve_paper_pdf(
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Path(id): Path<i64>,
     Query(params): Query<FileQuery>,
 ) -> Result<Response, (StatusCode, String)> {
@@ -154,24 +153,13 @@ pub async fn serve_paper_pdf(
          JOIN branches b ON sem.branch_id = b.id
          JOIN courses c ON b.course_id = c.id
          JOIN universities u ON c.university_id = u.id
-         WHERE p.id = ?",
+         WHERE p.id = $1",
     )
     .bind(id)
     .fetch_optional(&pool)
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
     .ok_or_else(|| (StatusCode::NOT_FOUND, format!("Paper {id} not found")))?;
-
-    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
-    let local_path = if let Some(fname) = paper.pdf_url.strip_prefix("/uploads/") {
-        std::path::PathBuf::from(&uploads_dir).join(fname)
-    } else {
-        std::path::PathBuf::from(paper.pdf_url.trim_start_matches('/'))
-    };
-
-    let file = tokio::fs::File::open(&local_path)
-        .await
-        .map_err(|_| (StatusCode::NOT_FOUND, "Uploaded PDF file not found on disk".to_string()))?;
 
     let filename = format!("{}_{}.pdf", paper.code, paper.year);
     let disposition = if params.download.unwrap_or(false) {
@@ -186,7 +174,18 @@ pub async fn serve_paper_pdf(
         headers.insert(header::CONTENT_DISPOSITION, val);
     }
 
-    let stream = ReaderStream::new(file);
+    let upstream = reqwest::get(&paper.pdf_url)
+        .await
+        .map_err(|e| (StatusCode::BAD_GATEWAY, format!("Storage fetch error: {e}")))?;
+
+    if !upstream.status().is_success() {
+        return Err((
+            StatusCode::NOT_FOUND,
+            "PDF object not found in Supabase Storage".to_string(),
+        ));
+    }
+
+    let stream = upstream.bytes_stream();
     let body = Body::from_stream(stream);
     Response::builder()
         .status(StatusCode::OK)

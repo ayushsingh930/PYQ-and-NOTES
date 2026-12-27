@@ -4,9 +4,8 @@ use axum::{
     Json,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
-use std::path::PathBuf;
-use tokio::io::AsyncWriteExt;
+use sqlx::PgPool;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::auth::AdminClaims;
 
@@ -60,14 +59,28 @@ fn sanitize_filename(name: &str) -> String {
         .collect()
 }
 
+fn supabase_config() -> Result<(String, String), (StatusCode, String)> {
+    let url = std::env::var("SUPABASE_URL")
+        .unwrap_or_else(|_| "https://jwkqcoivuncohimonmgi.supabase.co".to_string())
+        .trim_end_matches('/')
+        .to_string();
+    let key = std::env::var("SUPABASE_SERVICE_KEY").map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "SUPABASE_SERVICE_KEY is not configured".to_string(),
+        )
+    })?;
+    Ok((url, key))
+}
+
 pub async fn create_hierarchy(
     _admin: AdminClaims,
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Json(req): Json<CreateHierarchyRequest>,
 ) -> Result<Json<HierarchyResponse>, (StatusCode, String)> {
     let univ_id: i64 = sqlx::query_scalar(
-        "INSERT INTO universities (slug, name, city, state) VALUES (?, ?, ?, ?)
-         ON CONFLICT(slug) DO UPDATE SET name = excluded.name
+        "INSERT INTO universities (slug, name, city, state) VALUES ($1, $2, $3, $4)
+         ON CONFLICT(slug) DO UPDATE SET name = EXCLUDED.name
          RETURNING id",
     )
     .bind(req.university_slug.trim().to_lowercase())
@@ -79,8 +92,8 @@ pub async fn create_hierarchy(
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     let course_id: i64 = sqlx::query_scalar(
-        "INSERT INTO courses (university_id, slug, name, duration_years) VALUES (?, ?, ?, 4)
-         ON CONFLICT(university_id, slug) DO UPDATE SET name = excluded.name
+        "INSERT INTO courses (university_id, slug, name, duration_years) VALUES ($1, $2, $3, 4)
+         ON CONFLICT(university_id, slug) DO UPDATE SET name = EXCLUDED.name
          RETURNING id",
     )
     .bind(univ_id)
@@ -91,8 +104,8 @@ pub async fn create_hierarchy(
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     let branch_id: i64 = sqlx::query_scalar(
-        "INSERT INTO branches (course_id, code, name) VALUES (?, ?, ?)
-         ON CONFLICT(course_id, code) DO UPDATE SET name = excluded.name
+        "INSERT INTO branches (course_id, code, name) VALUES ($1, $2, $3)
+         ON CONFLICT(course_id, code) DO UPDATE SET name = EXCLUDED.name
          RETURNING id",
     )
     .bind(course_id)
@@ -102,10 +115,10 @@ pub async fn create_hierarchy(
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    let sem_label = format!("{} {} Sem", req.course_name.trim(), req.semester_num);
+    let sem_label = format!("{} Sem {}", req.course_name.trim(), req.semester_num);
     let sem_id: i64 = sqlx::query_scalar(
-        "INSERT INTO semesters (branch_id, number, label) VALUES (?, ?, ?)
-         ON CONFLICT(branch_id, number) DO UPDATE SET label = excluded.label
+        "INSERT INTO semesters (branch_id, number, label) VALUES ($1, $2, $3)
+         ON CONFLICT(branch_id, number) DO UPDATE SET label = EXCLUDED.label
          RETURNING id",
     )
     .bind(branch_id)
@@ -116,8 +129,8 @@ pub async fn create_hierarchy(
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     let subject_id: i64 = sqlx::query_scalar(
-        "INSERT INTO subjects (semester_id, code, name) VALUES (?, ?, ?)
-         ON CONFLICT(semester_id, code) DO UPDATE SET name = excluded.name
+        "INSERT INTO subjects (semester_id, code, name) VALUES ($1, $2, $3)
+         ON CONFLICT(semester_id, code) DO UPDATE SET name = EXCLUDED.name
          RETURNING id",
     )
     .bind(sem_id)
@@ -135,12 +148,12 @@ pub async fn create_hierarchy(
 
 pub async fn upload_paper_multipart(
     _admin: AdminClaims,
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     mut multipart: Multipart,
 ) -> Result<Json<UploadPaperResponse>, (StatusCode, String)> {
     let mut subject_code = String::new();
     let mut year: i64 = 2024;
-    let mut session = String::from("Dec 2024");
+    let mut session = String::new();
     let mut exam_type = String::from("End-Sem");
     let mut marks: i64 = 70;
     let mut pdf_bytes: Option<(String, Vec<u8>)> = None;
@@ -187,8 +200,12 @@ pub async fn upload_paper_multipart(
         (StatusCode::BAD_REQUEST, "Missing PDF file field 'file'".to_string())
     })?;
 
+    if session.trim().is_empty() {
+        session = year.to_string();
+    }
+
     let subject_id: i64 = sqlx::query_scalar(
-        "SELECT id FROM subjects WHERE UPPER(code) = UPPER(?) LIMIT 1",
+        "SELECT id FROM subjects WHERE UPPER(code) = UPPER($1) LIMIT 1",
     )
     .bind(subject_code.trim())
     .fetch_optional(&pool)
@@ -201,37 +218,51 @@ pub async fn upload_paper_multipart(
         )
     })?;
 
-    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
-    let upload_dir = PathBuf::from(&uploads_dir);
-    tokio::fs::create_dir_all(&upload_dir)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-
+    let (supabase_url, service_key) = supabase_config()?;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let safe_name = format!(
-        "{}_{}_{}",
+        "{}_{}_{}_{}",
         subject_code.trim().to_lowercase(),
         year,
+        ts,
         sanitize_filename(&raw_fname)
     );
-    let dest_path = upload_dir.join(&safe_name);
 
-    let mut file = tokio::fs::File::create(&dest_path)
+    let upload_endpoint = format!("{supabase_url}/storage/v1/object/papers/{safe_name}");
+    let client = reqwest::Client::new();
+    let storage_resp = client
+        .post(&upload_endpoint)
+        .header("Authorization", format!("Bearer {service_key}"))
+        .header("apikey", &service_key)
+        .header("Content-Type", "application/pdf")
+        .header("x-upsert", "true")
+        .body(data)
+        .send()
         .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-    file.write_all(&data)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        .map_err(|e| (StatusCode::BAD_GATEWAY, format!("Supabase upload failed: {e}")))?;
 
-    let pdf_url = format!("/uploads/{safe_name}");
+    if !storage_resp.status().is_success() {
+        let status = storage_resp.status();
+        let err_body = storage_resp.text().await.unwrap_or_default();
+        return Err((
+            StatusCode::BAD_GATEWAY,
+            format!("Supabase Storage error ({status}): {err_body}"),
+        ));
+    }
+
+    let public_pdf_url = format!("{supabase_url}/storage/v1/object/public/papers/{safe_name}");
     let paper_id: i64 = sqlx::query_scalar(
         "INSERT INTO papers (subject_id, year, session, exam_type, pdf_url, marks)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
     )
     .bind(subject_id)
     .bind(year)
     .bind(session.trim())
     .bind(exam_type.trim())
-    .bind(&pdf_url)
+    .bind(&public_pdf_url)
     .bind(marks)
     .fetch_one(&pool)
     .await
@@ -239,24 +270,24 @@ pub async fn upload_paper_multipart(
 
     Ok(Json(UploadPaperResponse {
         id: paper_id,
-        pdf_url,
-        message: format!("Uploaded Question Paper PDF & registered paper #{paper_id}"),
+        pdf_url: public_pdf_url,
+        message: format!("Uploaded Question Paper PDF to Supabase & registered paper #{paper_id}"),
     }))
 }
 
 pub async fn update_paper(
     _admin: AdminClaims,
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Path(id): Path<i64>,
     Json(req): Json<UpdatePaperRequest>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     let rows = sqlx::query(
         "UPDATE papers
-         SET year = COALESCE(?, year),
-             session = COALESCE(?, session),
-             exam_type = COALESCE(?, exam_type),
-             marks = COALESCE(?, marks)
-         WHERE id = ?",
+         SET year = COALESCE($1, year),
+             session = COALESCE($2, session),
+             exam_type = COALESCE($3, exam_type),
+             marks = COALESCE($4, marks)
+         WHERE id = $5",
     )
     .bind(req.year)
     .bind(req.session)
@@ -277,16 +308,16 @@ pub async fn update_paper(
 
 pub async fn delete_paper(
     _admin: AdminClaims,
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Path(id): Path<i64>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let pdf_url: Option<String> = sqlx::query_scalar("SELECT pdf_url FROM papers WHERE id = ?")
+    let pdf_url: Option<String> = sqlx::query_scalar("SELECT pdf_url FROM papers WHERE id = $1")
         .bind(id)
         .fetch_optional(&pool)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    let rows = sqlx::query("DELETE FROM papers WHERE id = ?")
+    let rows = sqlx::query("DELETE FROM papers WHERE id = $1")
         .bind(id)
         .execute(&pool)
         .await
@@ -298,9 +329,15 @@ pub async fn delete_paper(
     }
 
     if let Some(url) = pdf_url {
-        if let Some(rel) = url.strip_prefix('/') {
-            if rel.starts_with("uploads/") {
-                let _ = tokio::fs::remove_file(rel).await;
+        if let Some((_, object_name)) = url.split_once("/storage/v1/object/public/papers/") {
+            if let Ok((supabase_url, service_key)) = supabase_config() {
+                let del_endpoint = format!("{supabase_url}/storage/v1/object/papers/{object_name}");
+                let _ = reqwest::Client::new()
+                    .delete(&del_endpoint)
+                    .header("Authorization", format!("Bearer {service_key}"))
+                    .header("apikey", &service_key)
+                    .send()
+                    .await;
             }
         }
     }
@@ -310,10 +347,10 @@ pub async fn delete_paper(
 
 pub async fn delete_university(
     _admin: AdminClaims,
-    State(pool): State<SqlitePool>,
+    State(pool): State<PgPool>,
     Path(id): Path<i64>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let rows = sqlx::query("DELETE FROM universities WHERE id = ?")
+    let rows = sqlx::query("DELETE FROM universities WHERE id = $1")
         .bind(id)
         .execute(&pool)
         .await

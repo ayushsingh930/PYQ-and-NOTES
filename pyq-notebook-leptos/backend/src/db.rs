@@ -1,14 +1,14 @@
-use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};
+use sqlx::{postgres::PgPoolOptions, PgPool};
 
 const INIT_SQL: &str = include_str!("../migrations/001_init.sql");
 
-pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(8)
+pub async fn init_db(database_url: &str) -> Result<PgPool, sqlx::Error> {
+    let pool = PgPoolOptions::new()
+        .max_connections(10)
         .connect(database_url)
         .await?;
 
-    // Initialize empty relational schema with zero pre-filled/seed data
+    // Automatic startup migration with zero dummy/seed data
     sqlx::raw_sql(INIT_SQL).execute(&pool).await?;
 
     Ok(pool)
