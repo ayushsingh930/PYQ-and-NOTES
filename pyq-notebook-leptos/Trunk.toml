@@ -6,3 +6,6 @@ dist = "dist"
 address = "127.0.0.1"
 port = 8080
 open = true
+
+[[proxy]]
+backend = "http://127.0.0.1:3001/api"

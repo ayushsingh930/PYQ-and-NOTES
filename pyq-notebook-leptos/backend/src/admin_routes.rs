@@ -201,7 +201,8 @@ pub async fn upload_paper_multipart(
         )
     })?;
 
-    let upload_dir = PathBuf::from("uploads");
+    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
+    let upload_dir = PathBuf::from(&uploads_dir);
     tokio::fs::create_dir_all(&upload_dir)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;

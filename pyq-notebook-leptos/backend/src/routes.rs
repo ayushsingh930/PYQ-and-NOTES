@@ -179,8 +179,13 @@ pub async fn serve_paper_pdf(
         headers.insert(header::CONTENT_DISPOSITION, val);
     }
 
-    let local_path = paper.pdf_url.trim_start_matches('/');
-    if let Ok(file) = tokio::fs::File::open(local_path).await {
+    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
+    let local_path = if let Some(fname) = paper.pdf_url.strip_prefix("/uploads/") {
+        std::path::PathBuf::from(&uploads_dir).join(fname)
+    } else {
+        std::path::PathBuf::from(paper.pdf_url.trim_start_matches('/'))
+    };
+    if let Ok(file) = tokio::fs::File::open(&local_path).await {
         let stream = ReaderStream::new(file);
         let body = Body::from_stream(stream);
         return Response::builder()

@@ -36,6 +36,7 @@ async fn main() {
         .allow_headers(Any);
 
     let mut app = Router::new()
+        .route("/health", get(|| async { (axum::http::StatusCode::OK, "OK") }))
         // Public API (Modules 2 & 3)
         .route("/api/universities", get(routes::list_universities))
         .route("/api/papers", get(routes::list_papers))
@@ -67,7 +68,11 @@ async fn main() {
         .layer(CompressionLayer::new()) // Gzip + Brotli compression
         .layer(cors);
 
-    let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3001".to_string());
+    let bind_addr = if let Ok(port) = std::env::var("PORT") {
+        format!("0.0.0.0:{port}")
+    } else {
+        std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_string())
+    };
     tracing::info!("PYQ NOTEBOOK Axum server listening on http://{}", bind_addr);
 
     let listener = tokio::net::TcpListener::bind(&bind_addr)

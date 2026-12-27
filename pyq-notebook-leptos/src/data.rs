@@ -1,7 +1,7 @@
 use gloo_net::http::Request;
 use serde::Deserialize;
 
-pub const API_BASE: &str = "http://127.0.0.1:3001";
+pub const API_BASE: &str = "";
 
 pub const BRANCHES: [&str; 6] = ["CS", "IT", "ME", "CE", "EC", "EE"];
 pub const SEMESTERS: [&str; 8] = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];

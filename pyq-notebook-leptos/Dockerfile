@@ -15,7 +15,7 @@ COPY backend/migrations ./migrations
 COPY backend/src ./src
 RUN cargo build --release
 
-# Stage 3: Minimal Production Runtime (Single Container)
+# Stage 3: Minimal Production Runtime (Single Container for Railway / Render)
 FROM debian:bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -25,9 +25,10 @@ COPY --from=frontend-builder /app/dist /app/dist
 
 RUN mkdir -p /app/data /app/uploads
 
-ENV BIND_ADDR=0.0.0.0:3001
+ENV PORT=8080
 ENV DATABASE_URL=sqlite:///app/data/pyq_notebook.db?mode=rwc
+ENV UPLOADS_DIR=/app/uploads
 ENV STATIC_DIR=/app/dist
 
-EXPOSE 3001
+EXPOSE 8080
 CMD ["pyq-notebook-backend"]
