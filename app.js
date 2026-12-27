@@ -1,178 +1,81 @@
 (() => {
-  const PYQ_DATA = [
-    {
-      id: 'cs-501-dec-2023',
-      code: 'CS-501',
-      title: 'Theory of Computation',
-      session: 'Dec 2023',
-      branch: 'CS',
-      branchBadge: 'CSE',
-      semester: '5th',
-      semBadge: 'B.Tech 5th Sem',
-      university: 'RGPV',
-      examType: 'End-Sem',
-      pages: 4,
-      marks: 70,
-      saved: true
-    },
-    {
-      id: 'cs-402-june-2024',
-      code: 'CS-402',
-      title: 'Analysis & Design of Algorithms',
-      session: 'June 2024',
-      branch: 'CS',
-      branchBadge: 'CSE',
-      semester: '4th',
-      semBadge: 'B.Tech 4th Sem',
-      university: 'RGPV',
-      examType: 'End-Sem',
-      pages: 5,
-      marks: 70,
-      saved: true
-    },
-    {
-      id: 'ec-303-dec-2023',
-      code: 'EC-303',
-      title: 'Digital Electronics',
-      session: 'Dec 2023',
-      branch: 'EC',
-      branchBadge: 'ECE',
-      semester: '3rd',
-      semBadge: 'B.Tech 3rd Sem',
-      university: 'RGPV',
-      examType: 'End-Sem',
-      pages: 4,
-      marks: 70,
-      saved: false
-    },
-    {
-      id: 'cs-502-mid-2024',
-      code: 'CS-502',
-      title: 'Database Management Systems',
-      session: 'Oct 2024',
-      branch: 'CS',
-      branchBadge: 'CSE',
-      semester: '5th',
-      semBadge: 'B.Tech 5th Sem',
-      university: 'RGPV',
-      examType: 'Mid-Sem',
-      pages: 2,
-      marks: 20,
-      saved: false
-    },
-    {
-      id: 'it-601-gate-2024',
-      code: 'IT-601',
-      title: 'Computer Networks',
-      session: 'May 2024',
-      branch: 'IT',
-      branchBadge: 'IT',
-      semester: '6th',
-      semBadge: 'B.Tech 6th Sem',
-      university: 'RGPV',
-      examType: 'Gate-level',
-      pages: 6,
-      marks: 100,
-      saved: false
-    },
-    {
-      id: 'me-401-dec-2023',
-      code: 'ME-401',
-      title: 'Engineering Thermodynamics',
-      session: 'Dec 2023',
-      branch: 'ME',
-      branchBadge: 'ME',
-      semester: '4th',
-      semBadge: 'B.Tech 4th Sem',
-      university: 'RGPV',
-      examType: 'End-Sem',
-      pages: 4,
-      marks: 70,
-      saved: false
-    }
-  ];
+  const STORE_KEY = 'pyq_notebook_store_v1';
 
-  const state = {
-    branch: 'ALL',
-    semester: 'ALL',
-    examType: 'ALL',
-    search: '',
-    nav: 'home'
-  };
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          universities: Array.isArray(parsed.universities) ? parsed.universities : [],
+          courses: Array.isArray(parsed.courses) ? parsed.courses : [],
+          branches: Array.isArray(parsed.branches) ? parsed.branches : [],
+          semesters: Array.isArray(parsed.semesters) ? parsed.semesters : [],
+          papers: Array.isArray(parsed.papers) ? parsed.papers : []
+        };
+      }
+    } catch (_) {}
+    return { universities: [], courses: [], branches: [], semesters: [], papers: [] };
+  }
+
+  const store = loadStore();
+  const state = { univ: '', course: '', branch: '', sem: '', search: '' };
 
   const spiralSpine = document.getElementById('spiralSpine');
+  const univSelect = document.getElementById('univSelect');
+  const courseSelect = document.getElementById('courseSelect');
+  const branchSelect = document.getElementById('branchSelect');
+  const semSelect = document.getElementById('semSelect');
   const pyqList = document.getElementById('pyqList');
   const emptyState = document.getElementById('emptyState');
   const searchInput = document.getElementById('searchInput');
   const paperCountValue = document.getElementById('paperCountValue');
-  const savedCountBadge = document.getElementById('savedCountBadge');
-  const activeViewLabel = document.getElementById('activeViewLabel');
   const activeFilterSummary = document.getElementById('activeFilterSummary');
-  const pageMainTitle = document.getElementById('pageMainTitle');
-
-  const modalOverlay = document.getElementById('modalOverlay');
-  const modalEyebrow = document.getElementById('modalEyebrow');
-  const modalTitle = document.getElementById('modalTitle');
-  const modalBody = document.getElementById('modalBody');
-  const modalCloseBtn = document.getElementById('modalCloseBtn');
-  const toastEl = document.getElementById('toast');
+  const activeUnivSubtitle = document.getElementById('activeUnivSubtitle');
 
   function renderSpiralRings() {
-    const ringCount = 19;
     const frag = document.createDocumentFragment();
-    for (let i = 0; i < ringCount; i++) {
+    for (let i = 0; i < 19; i++) {
       const unit = document.createElement('div');
       unit.className = 'spiral-ring-unit';
-      unit.innerHTML = `
-        <span class="spiral-hole left"></span>
-        <span class="spiral-wire"></span>
-        <span class="spiral-hole right"></span>
-      `;
+      unit.innerHTML = `<span class="spiral-hole left"></span><span class="spiral-wire"></span><span class="spiral-hole right"></span>`;
       frag.appendChild(unit);
     }
     spiralSpine.appendChild(frag);
   }
 
+  function populateSelect(el, items, defaultLabel) {
+    el.innerHTML = `<option value="">${defaultLabel}</option>` +
+      items.map((v) => `<option value="${v}">${v}</option>`).join('');
+  }
+
+  function populateFilters() {
+    populateSelect(univSelect, store.universities, 'All Universities');
+    populateSelect(courseSelect, store.courses, 'All Courses');
+    populateSelect(branchSelect, store.branches, 'All Branches');
+    populateSelect(semSelect, store.semesters, 'All Semesters');
+  }
+
   function getFilteredPapers() {
-    return PYQ_DATA.filter((item) => {
-      if (state.nav === 'saved' && !item.saved) return false;
-      if (state.branch !== 'ALL' && item.branch !== state.branch) return false;
-      if (state.semester !== 'ALL' && item.semester !== state.semester) return false;
-      if (state.examType !== 'ALL' && item.examType !== state.examType) return false;
+    return store.papers.filter((p) => {
+      if (state.univ && p.university !== state.univ) return false;
+      if (state.course && p.course !== state.course) return false;
+      if (state.branch && p.branch !== state.branch) return false;
+      if (state.sem && p.semester !== state.sem) return false;
       if (state.search.trim()) {
         const q = state.search.trim().toLowerCase();
-        const hay = `${item.code} ${item.title} ${item.session} ${item.branchBadge} ${item.examType}`.toLowerCase();
+        const hay = `${p.code} ${p.title} ${p.year} ${p.examType} ${p.university} ${p.branch}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }
 
-  function updateHeaderSummary(count) {
-    paperCountValue.textContent = String(count);
-    savedCountBadge.textContent = String(PYQ_DATA.filter((p) => p.saved).length);
-
-    const branchText = state.branch === 'ALL' ? 'All Branches' : `${state.branch} Branch`;
-    const semText = state.semester === 'ALL' ? 'All Semesters' : `${state.semester} Sem`;
-    const examText = state.examType === 'ALL' ? '' : ` · ${state.examType}`;
-    activeFilterSummary.textContent = `${branchText} · ${semText}${examText}`;
-
-    const navTitles = {
-      home: ['RGPV Archive', 'Previous Year Question Papers'],
-      universities: ['All Universities', 'RGPV Bhopal & Partner Technical Universities'],
-      courses: ['B.Tech Courses', 'Subject-Wise Engineering Question Bank'],
-      syllabus: ['Syllabus Tracker', 'RGPV CBCS Unit-Wise Progress'],
-      saved: ['Saved Papers', 'Bookmarked Question Papers'],
-      profile: ['Student Profile', 'Ayush Singh · B.Tech CSE (RGPV Bhopal)']
-    };
-    const [crumb, title] = navTitles[state.nav] || navTitles.home;
-    activeViewLabel.textContent = crumb;
-    pageMainTitle.textContent = title;
-  }
-
   function renderPapers() {
     const items = getFilteredPapers();
-    updateHeaderSummary(items.length);
+    paperCountValue.textContent = String(items.length);
+    activeUnivSubtitle.textContent = state.univ || 'All Universities';
+    activeFilterSummary.textContent = `${state.univ || 'All Universities'} · ${state.course || 'All Courses'}`;
     pyqList.innerHTML = '';
 
     if (items.length === 0) {
@@ -191,175 +94,49 @@
           <div class="pyq-title-row">
             <span class="pyq-code-badge">${paper.code}</span>
             <h3 class="pyq-title">${paper.title}</h3>
-            <button
-              class="bookmark-btn ${paper.saved ? 'saved' : ''}"
-              data-action="bookmark"
-              data-id="${paper.id}"
-              title="${paper.saved ? 'Remove from Saved Papers' : 'Save Paper'}"
-              aria-label="Bookmark ${paper.code}"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="${paper.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-              </svg>
-            </button>
           </div>
           <div class="pyq-meta-sub">
-            <span class="pyq-year-pill">${paper.session}</span>
+            <span class="pyq-year-pill">${paper.year}</span>
             <span class="pyq-exam-tag">${paper.examType}</span>
-            <span>·</span>
-            <span>${paper.marks} Marks</span>
-            <span>·</span>
-            <span>${paper.pages} Pages</span>
           </div>
         </div>
-
         <div class="pyq-badges-col">
-          <span class="badge badge-sem">${paper.semBadge}</span>
-          <span class="badge badge-branch">${paper.branchBadge}</span>
-          <span class="badge badge-uni">${paper.university}</span>
+          ${paper.semester ? `<span class="badge badge-sem">${paper.semester}</span>` : ''}
+          ${paper.branch ? `<span class="badge badge-branch">${paper.branch}</span>` : ''}
+          ${paper.university ? `<span class="badge badge-uni">${paper.university}</span>` : ''}
         </div>
-
         <div class="pyq-actions-col">
-          <button class="btn-action btn-primary" data-action="view" data-id="${paper.id}">
-            View Paper
-          </button>
-          <button class="btn-action btn-outline" data-action="download" data-id="${paper.id}">
-            Download Paper
-          </button>
+          <a class="btn-action btn-primary" style="text-decoration:none;" href="viewer.html?id=${encodeURIComponent(paper.id)}">View Paper</a>
+          <button class="btn-action btn-outline" data-download="${paper.id}" type="button">Download Paper</button>
         </div>
       `;
       frag.appendChild(card);
     });
-
     pyqList.appendChild(frag);
   }
 
-  let toastTimer = null;
-  function showToast(message) {
-    toastEl.textContent = message;
-    toastEl.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.add('hidden');
-    }, 2800);
-  }
-
-  function openModal(eyebrow, title, htmlContent) {
-    modalEyebrow.textContent = eyebrow;
-    modalTitle.textContent = title;
-    modalBody.innerHTML = htmlContent;
-    modalOverlay.classList.remove('hidden');
-  }
-
-  function closeModal() {
-    modalOverlay.classList.add('hidden');
-  }
-
-  function handleCardAction(action, id) {
-    const paper = PYQ_DATA.find((p) => p.id === id);
-    if (!paper) return;
-
-    if (action === 'bookmark') {
-      paper.saved = !paper.saved;
-      renderPapers();
-      showToast(paper.saved ? `Saved ${paper.code} to Saved Papers` : `Removed ${paper.code} from Saved Papers`);
-      return;
-    }
-
-    if (action === 'view') {
-      window.location.href = `viewer.html?paper=${encodeURIComponent(paper.code)}`;
-      return;
-    }
-
-    if (action === 'download') {
-      showToast(`Downloading ${paper.code}_${paper.session.replace(/\s+/g, '_')}_RGPV.pdf (${paper.pages} pages)...`);
-    }
-  }
-
-  function resetAllFilters() {
-    state.branch = 'ALL';
-    state.semester = 'ALL';
-    state.examType = 'ALL';
-    state.search = '';
-    state.nav = 'home';
-    searchInput.value = '';
-
-    document.querySelectorAll('.branch-pill').forEach((b) => b.classList.toggle('active', b.dataset.branch === 'ALL'));
-    document.querySelectorAll('.sem-pill').forEach((b) => b.classList.toggle('active', b.dataset.sem === 'ALL'));
-    document.querySelectorAll('.exam-pill').forEach((b) => b.classList.toggle('active', b.dataset.exam === 'ALL'));
-    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === 'home'));
-
-    renderPapers();
-  }
-
-  document.getElementById('branchSelector').addEventListener('click', (e) => {
-    const btn = e.target.closest('.branch-pill');
-    if (!btn) return;
-    state.branch = btn.dataset.branch;
-    document.querySelectorAll('.branch-pill').forEach((b) => b.classList.toggle('active', b === btn));
-    renderPapers();
-  });
-
-  document.getElementById('semesterSelector').addEventListener('click', (e) => {
-    const btn = e.target.closest('.sem-pill');
-    if (!btn) return;
-    state.semester = btn.dataset.sem;
-    document.querySelectorAll('.sem-pill').forEach((b) => b.classList.toggle('active', b === btn));
-    renderPapers();
-  });
-
-  document.getElementById('examTypeSelector').addEventListener('click', (e) => {
-    const btn = e.target.closest('.exam-pill');
-    if (!btn) return;
-    state.examType = btn.dataset.exam;
-    document.querySelectorAll('.exam-pill').forEach((b) => b.classList.toggle('active', b === btn));
-    renderPapers();
-  });
-
-  document.querySelector('.nav-tabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('.nav-tab');
-    if (!btn) return;
-    const nav = btn.dataset.nav;
-    state.nav = nav;
-    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b === btn));
-
-    if (nav === 'syllabus') {
-      openSyllabusModal();
-    } else if (nav === 'profile') {
-      openModal(
-        'STUDENT PROFILE',
-        'Ayush Singh · RGPV Bhopal (M.P.)',
-        `
-          <p><strong>Enrollment:</strong> 0101CS221045 &nbsp;|&nbsp; <strong>Branch:</strong> Computer Science &amp; Engineering (5th Sem)</p>
-          <p style="margin-top:8px;"><strong>Saved Papers:</strong> ${PYQ_DATA.filter((p) => p.saved).length} &nbsp;|&nbsp; <strong>Syllabus Completed:</strong> 68%</p>
-        `
-      );
-    }
-    renderPapers();
-  });
-
   pyqList.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action]');
-    if (!btn) return;
-    handleCardAction(btn.dataset.action, btn.dataset.id);
+    const id = e.target.dataset.download;
+    if (!id) return;
+    const paper = store.papers.find((p) => p.id === id);
+    if (!paper || !paper.pdfDataUrl) return;
+    const a = document.createElement('a');
+    a.href = paper.pdfDataUrl;
+    a.download = `${paper.code}_${paper.year}.pdf`;
+    a.click();
   });
 
-  searchInput.addEventListener('input', (e) => {
-    state.search = e.target.value;
+  univSelect.addEventListener('change', (e) => { state.univ = e.target.value; renderPapers(); });
+  courseSelect.addEventListener('change', (e) => { state.course = e.target.value; renderPapers(); });
+  branchSelect.addEventListener('change', (e) => { state.branch = e.target.value; renderPapers(); });
+  semSelect.addEventListener('change', (e) => { state.sem = e.target.value; renderPapers(); });
+  searchInput.addEventListener('input', (e) => { state.search = e.target.value; renderPapers(); });
+
+  document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+    state.univ = ''; state.course = ''; state.branch = ''; state.sem = ''; state.search = '';
+    univSelect.value = ''; courseSelect.value = ''; branchSelect.value = ''; semSelect.value = ''; searchInput.value = '';
     renderPapers();
   });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement !== searchInput && modalOverlay.classList.contains('hidden')) {
-      e.preventDefault();
-      searchInput.focus();
-    } else if (e.key === 'Escape' && !modalOverlay.classList.contains('hidden')) {
-      closeModal();
-    }
-  });
-
-  document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
-  document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
 
   const mobileFilterToggle = document.getElementById('mobileFilterToggle');
   const sidebarCollapsible = document.getElementById('sidebarCollapsible');
@@ -370,65 +147,14 @@
     });
   }
 
-  function openSyllabusModal() {
-    openModal(
-      'RGPV CBCS SYLLABUS TRACKER',
-      'B.Tech 5th Semester · Progress Overview (68%)',
-      `
-        <ul class="notes-list">
-          <li><strong>CS-501 Theory of Computation:</strong> 4 / 5 Units Completed (80%)</li>
-          <li><strong>CS-502 Database Management Systems:</strong> 4 / 5 Units Completed (80%)</li>
-          <li><strong>CS-503 Data Analytics:</strong> 3 / 5 Units Completed (60%)</li>
-          <li><strong>CS-504 Internet &amp; Web Technology:</strong> 3 / 5 Units Completed (60%)</li>
-        </ul>
-      `
-    );
-  }
-
-  document.getElementById('openSyllabusTrackerBtn').addEventListener('click', openSyllabusModal);
-
-  document.getElementById('requestPaperBtn').addEventListener('click', () => {
-    openModal(
-      'REQUEST MISSING QUESTION PAPER',
-      'Submit an RGPV Paper Request',
-      `
-        <form id="requestPaperForm" class="request-form">
-          <label>
-            Subject Code &amp; Name
-            <input type="text" required placeholder="e.g., CS-602 Computer Graphics" />
-          </label>
-          <label>
-            Branch &amp; Semester
-            <select>
-              <option>CSE · 5th Sem</option>
-              <option>CSE · 4th Sem</option>
-              <option>ECE · 3rd Sem</option>
-              <option>IT · 6th Sem</option>
-              <option>ME · 4th Sem</option>
-            </select>
-          </label>
-          <label>
-            Exam Session / Year
-            <input type="text" required placeholder="e.g., Dec 2024 End-Sem" />
-          </label>
-          <button type="submit" class="btn-action btn-primary" style="align-self:flex-start; margin-top:4px;">Submit Request</button>
-        </form>
-      `
-    );
-
-    const form = document.getElementById('requestPaperForm');
-    form.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      closeModal();
-      showToast('Paper request submitted! Our RGPV team will upload it within 24 hours.');
-    });
-  });
-
-  modalCloseBtn.addEventListener('click', closeModal);
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) closeModal();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+    }
   });
 
   renderSpiralRings();
+  populateFilters();
   renderPapers();
 })();

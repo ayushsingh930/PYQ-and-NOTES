@@ -39,7 +39,7 @@ pub async fn list_papers(
             sem.number AS semester_num,
             sem.label AS semester_label,
             u.slug AS university_slug,
-            'RGPV' AS university_badge,
+            UPPER(u.slug) AS university_badge,
             p.pdf_url,
             p.marks
          FROM papers p
@@ -162,11 +162,18 @@ pub async fn serve_paper_pdf(
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
     .ok_or_else(|| (StatusCode::NOT_FOUND, format!("Paper {id} not found")))?;
 
-    let filename = format!(
-        "{}_{}_RGPV.pdf",
-        paper.code,
-        paper.session.replace(' ', "_")
-    );
+    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
+    let local_path = if let Some(fname) = paper.pdf_url.strip_prefix("/uploads/") {
+        std::path::PathBuf::from(&uploads_dir).join(fname)
+    } else {
+        std::path::PathBuf::from(paper.pdf_url.trim_start_matches('/'))
+    };
+
+    let file = tokio::fs::File::open(&local_path)
+        .await
+        .map_err(|_| (StatusCode::NOT_FOUND, "Uploaded PDF file not found on disk".to_string()))?;
+
+    let filename = format!("{}_{}.pdf", paper.code, paper.year);
     let disposition = if params.download.unwrap_or(false) {
         format!("attachment; filename=\"{filename}\"")
     } else {
@@ -179,80 +186,14 @@ pub async fn serve_paper_pdf(
         headers.insert(header::CONTENT_DISPOSITION, val);
     }
 
-    let uploads_dir = std::env::var("UPLOADS_DIR").unwrap_or_else(|_| "uploads".to_string());
-    let local_path = if let Some(fname) = paper.pdf_url.strip_prefix("/uploads/") {
-        std::path::PathBuf::from(&uploads_dir).join(fname)
-    } else {
-        std::path::PathBuf::from(paper.pdf_url.trim_start_matches('/'))
-    };
-    if let Ok(file) = tokio::fs::File::open(&local_path).await {
-        let stream = ReaderStream::new(file);
-        let body = Body::from_stream(stream);
-        return Response::builder()
-            .status(StatusCode::OK)
-            .body(body)
-            .map(|mut resp| {
-                *resp.headers_mut() = headers;
-                resp
-            })
-            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()));
-    }
-
-    let pdf_bytes = build_minimal_rgpv_pdf(&paper);
+    let stream = ReaderStream::new(file);
+    let body = Body::from_stream(stream);
     Response::builder()
         .status(StatusCode::OK)
-        .body(Body::from(pdf_bytes))
+        .body(body)
         .map(|mut resp| {
             *resp.headers_mut() = headers;
             resp
         })
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
-}
-
-fn pdf_escape(text: &str) -> String {
-    text.replace('\\', "\\\\")
-        .replace('(', "\\(")
-        .replace(')', "\\)")
-}
-
-fn build_minimal_rgpv_pdf(paper: &PaperDetailDto) -> Vec<u8> {
-    let line1 = pdf_escape(&format!("{} - {}", paper.university_name, paper.semester_label));
-    let line2 = pdf_escape(&format!(
-        "{}: {} ({}) | {} | {} Marks",
-        paper.code, paper.subject, paper.session, paper.exam_type, paper.marks
-    ));
-    let line3 = pdf_escape(&format!("Branch: {} ({})", paper.branch_name, paper.branch_code));
-    let line4 = pdf_escape("Note: Attempt any five questions. All questions carry equal marks.");
-
-    let content = format!(
-        "BT\n/F1 14 Tf\n50 760 Td\n({line1}) Tj\n0 -24 Td\n/F1 12 Tf\n({line2}) Tj\n0 -20 Td\n/F1 10 Tf\n({line3}) Tj\n0 -22 Td\n({line4}) Tj\nET\n"
-    );
-
-    let obj1 = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
-    let obj2 = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
-    let obj3 = "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n";
-    let obj4 = format!(
-        "4 0 obj\n<< /Length {} >>\nstream\n{content}endstream\nendobj\n",
-        content.len()
-    );
-    let obj5 = "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n";
-
-    let mut pdf = String::from("%PDF-1.4\n");
-    let mut offsets = Vec::with_capacity(5);
-
-    for obj in [obj1, obj2, obj3, obj4.as_str(), obj5] {
-        offsets.push(pdf.len());
-        pdf.push_str(obj);
-    }
-
-    let xref_offset = pdf.len();
-    pdf.push_str("xref\n0 6\n0000000000 65535 f \n");
-    for off in offsets {
-        pdf.push_str(&format!("{off:010} 00000 n \n"));
-    }
-    pdf.push_str(&format!(
-        "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n"
-    ));
-
-    pdf.into_bytes()
 }

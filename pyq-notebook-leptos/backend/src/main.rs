@@ -45,6 +45,10 @@ async fn main() {
         // Protected Admin API (Module 5)
         .route("/api/admin/login", post(auth::admin_login))
         .route("/api/admin/hierarchy", post(admin_routes::create_hierarchy))
+        .route(
+            "/api/admin/universities/:id",
+            axum::routing::delete(admin_routes::delete_university),
+        )
         .route("/api/admin/papers", post(admin_routes::upload_paper_multipart))
         .route(
             "/api/admin/papers/:id",

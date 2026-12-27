@@ -1,13 +1,11 @@
 use leptos::*;
 
-use crate::data::{ApiPaper, BRANCHES, SEMESTERS, UNIVERSITIES};
+use crate::data::{ApiPaper, UniversityDto};
 use crate::search::fuzzy_match_score;
 
 #[derive(Clone, Debug)]
 enum PaletteAction {
-    SelectUniversity(&'static str),
-    SelectBranch(&'static str),
-    SelectSemester(&'static str),
+    SelectUniversity(String),
     OpenPaper(i64),
 }
 
@@ -24,10 +22,9 @@ struct PaletteItem {
 pub fn CommandPalette(
     is_open: ReadSignal<bool>,
     set_is_open: WriteSignal<bool>,
+    universities: Signal<Vec<UniversityDto>>,
     papers: Signal<Vec<ApiPaper>>,
-    on_select_univ: Callback<&'static str>,
-    on_select_branch: Callback<Option<&'static str>>,
-    on_select_sem: Callback<Option<&'static str>>,
+    on_select_univ: Callback<Option<String>>,
     on_open_paper: Callback<i64>,
 ) -> impl IntoView {
     let (palette_query, set_palette_query) = create_signal(String::new());
@@ -46,51 +43,25 @@ pub fn CommandPalette(
         let q = palette_query.get();
         let mut items: Vec<PaletteItem> = Vec::new();
 
-        for u in UNIVERSITIES {
-            let hay = format!("{} {} {}", u.short_name, u.full_name, u.location);
+        for u in universities.get() {
+            let hay = format!("{} {} {}", u.name, u.slug, u.city);
             if let Some(score) = fuzzy_match_score(&q, &hay) {
                 items.push(PaletteItem {
-                    category: if u.is_live { "UNIVERSITY · LIVE" } else { "UNIVERSITY · SOON" },
-                    label: u.short_name.to_string(),
-                    subtitle: format!("{} ({})", u.full_name, u.location),
+                    category: "UNIVERSITY",
+                    label: u.name.clone(),
+                    subtitle: format!("{}, {}", u.city, u.state),
                     score: score + 20,
                     action: PaletteAction::SelectUniversity(u.slug),
                 });
             }
         }
 
-        for b in BRANCHES {
-            let hay = format!("Branch {b} Engineering");
-            if let Some(score) = fuzzy_match_score(&q, &hay) {
-                items.push(PaletteItem {
-                    category: "BRANCH",
-                    label: format!("{b} Engineering"),
-                    subtitle: format!("Filter archive to {b} branch"),
-                    score,
-                    action: PaletteAction::SelectBranch(b),
-                });
-            }
-        }
-
-        for s in SEMESTERS {
-            let hay = format!("{s} Semester B.Tech");
-            if let Some(score) = fuzzy_match_score(&q, &hay) {
-                items.push(PaletteItem {
-                    category: "SEMESTER",
-                    label: format!("{s} Semester"),
-                    subtitle: format!("Jump to {s} Sem papers"),
-                    score: score - 5,
-                    action: PaletteAction::SelectSemester(s),
-                });
-            }
-        }
-
         for p in papers.get() {
-            let hay = format!("{} {} {} {}", p.code, p.subject, p.session, p.branch_code);
+            let hay = format!("{} {} {} {}", p.code, p.subject, p.year, p.branch_code);
             if let Some(score) = fuzzy_match_score(&q, &hay) {
                 items.push(PaletteItem {
                     category: "PAPER",
-                    label: format!("{}: {} ({})", p.code, p.subject, p.session),
+                    label: format!("{}: {} ({})", p.code, p.subject, p.year),
                     subtitle: format!("{} · {} · {}", p.semester_label, p.branch_code, p.exam_type),
                     score: score + 30,
                     action: PaletteAction::OpenPaper(p.id),
@@ -105,9 +76,7 @@ pub fn CommandPalette(
 
     let execute_action = move |action: PaletteAction| {
         match action {
-            PaletteAction::SelectUniversity(slug) => on_select_univ.call(slug),
-            PaletteAction::SelectBranch(b) => on_select_branch.call(Some(b)),
-            PaletteAction::SelectSemester(s) => on_select_sem.call(Some(s)),
+            PaletteAction::SelectUniversity(slug) => on_select_univ.call(Some(slug)),
             PaletteAction::OpenPaper(id) => on_open_paper.call(id),
         }
         set_is_open.set(false);
@@ -128,7 +97,6 @@ pub fn CommandPalette(
                         class="gpu-card w-full max-w-xl overflow-hidden rounded-2xl border border-slate-400/25 bg-[#0B192C]/95 text-slate-100 shadow-[0_28px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl"
                         on:click=move |ev| ev.stop_propagation()
                     >
-                        // Spotlight Input
                         <div class="flex items-center gap-3 border-b border-slate-400/20 px-4 py-3.5">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2">
                                 <circle cx="11" cy="11" r="8" />
@@ -137,7 +105,7 @@ pub fn CommandPalette(
                             <input
                                 node_ref=input_ref
                                 type="text"
-                                placeholder="Jump to university, branch, semester, or paper (e.g., CS-501, algo, aktu)..."
+                                placeholder="Jump to university or uploaded paper..."
                                 class="w-full bg-transparent text-sm text-white placeholder-slate-400 outline-none"
                                 prop:value=palette_query
                                 on:input=move |ev| set_palette_query.set(event_target_value(&ev))
@@ -156,45 +124,40 @@ pub fn CommandPalette(
                             </kbd>
                         </div>
 
-                        // Spotlight Results
                         <div class="max-h-80 overflow-y-auto p-2">
                             {move || {
                                 let list = results.get();
                                 if list.is_empty() {
                                     view! {
                                         <p class="px-4 py-8 text-center text-xs text-slate-400">
-                                            "No matching university, branch, semester, or paper."
+                                            "No papers or universities uploaded yet."
                                         </p>
-                                    }
-                                    .into_view()
+                                    }.into_view()
                                 } else {
-                                    list.into_iter()
-                                        .map(|item| {
-                                            let act = item.action.clone();
-                                            view! {
-                                                <button
-                                                    type="button"
-                                                    class="gpu-press flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left hover:bg-blue-600/25"
-                                                    on:click=move |_| execute_action(act.clone())
-                                                >
-                                                    <div>
-                                                        <p class="text-xs font-semibold text-white">{item.label}</p>
-                                                        <p class="text-[11px] text-slate-400">{item.subtitle}</p>
-                                                    </div>
-                                                    <span class="rounded border border-blue-400/25 bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-300">
-                                                        {item.category}
-                                                    </span>
-                                                </button>
-                                            }
-                                        })
-                                        .collect_view()
+                                    list.into_iter().map(|item| {
+                                        let act = item.action.clone();
+                                        view! {
+                                            <button
+                                                type="button"
+                                                class="gpu-press flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left hover:bg-blue-600/25"
+                                                on:click=move |_| execute_action(act.clone())
+                                            >
+                                                <div>
+                                                    <p class="text-xs font-semibold text-white">{item.label}</p>
+                                                    <p class="text-[11px] text-slate-400">{item.subtitle}</p>
+                                                </div>
+                                                <span class="rounded border border-blue-400/25 bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-300">
+                                                    {item.category}
+                                                </span>
+                                            </button>
+                                        }
+                                    }).collect_view()
                                 }
                             }}
                         </div>
                     </div>
                 </div>
-            }
-            .into_view()
+            }.into_view()
         }}
     }
 }

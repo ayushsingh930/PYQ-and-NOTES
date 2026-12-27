@@ -307,3 +307,22 @@ pub async fn delete_paper(
 
     Ok(Json(serde_json::json!({ "id": id, "deleted": true })))
 }
+
+pub async fn delete_university(
+    _admin: AdminClaims,
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    let rows = sqlx::query("DELETE FROM universities WHERE id = ?")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+        .rows_affected();
+
+    if rows == 0 {
+        return Err((StatusCode::NOT_FOUND, format!("University {id} not found")));
+    }
+
+    Ok(Json(serde_json::json!({ "id": id, "deleted": true })))
+}

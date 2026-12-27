@@ -3,13 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Question Paper Viewer — PYQ NOTEBOOK (RGPV Edition)</title>
+  <title>Paper Viewer — PYQ NOTEBOOK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="viewer.css" />
   <style>
     html, body { overflow-x: hidden; }
@@ -19,138 +16,63 @@
       max-width: 1080px;
       min-height: calc(100vh - 120px);
       border-radius: 12px;
-      box-shadow: 0 28px 65px rgba(2, 6, 18, 0.65), 0 8px 20px rgba(2, 6, 18, 0.4);
+      box-shadow: 0 28px 65px rgba(2, 6, 18, 0.65);
       transform: translate3d(0, 0, 0);
       transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .viewer-controls-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 11.5px;
-      color: #e2e8f0;
-    }
+    .viewer-controls-bar { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11.5px; color: #e2e8f0; }
     .ctrl-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      min-height: 32px;
-      padding: 0 9px;
-      border-radius: 7px;
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      background: rgba(255, 255, 255, 0.08);
-      color: #f8fafc;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      cursor: pointer;
-      transition: background 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 32px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.08); color: #f8fafc; font-family: var(--font-mono); font-size: 11.5px; cursor: pointer;
     }
     .ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); }
-    .ctrl-btn:active { transform: translate3d(0, 1px, 0) scale(0.97); }
-    .pdf-canvas-wrap { overflow-x: auto; padding: 6px 2px; }
-    .pdf-zoom-stage {
-      transform-origin: top center;
-      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
-    }
-    @media (max-width: 768px) {
-      .viewer-stage { padding: 14px 12px 28px; }
-      .single-notebook-page { padding: 18px 16px; }
-      .margin-red.left-margin { display: none; }
-      .viewer-controls-bar { flex-wrap: wrap; justify-content: center; }
-    }
+    .pdf-canvas-wrap { overflow: auto; flex: 1; display: flex; flex-direction: column; }
+    .pdf-zoom-stage { flex: 1; transform-origin: top center; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); will-change: transform; }
   </style>
 </head>
 <body class="desk-body">
-  <!-- Sleek Compact Sticky Deep Navy Toolbar (#0B192C) -->
   <header class="viewer-toolbar" role="banner">
     <div class="toolbar-left">
-      <a href="index.html" class="back-btn" id="backToIndexBtn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m15 18-6-6 6-6"/>
-        </svg>
-        <span>Archive</span>
+      <a href="index.html" class="back-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+        <span>Back</span>
       </a>
       <div class="doc-pill">
-        <span class="doc-code" id="viewerPaperCode">CS-501</span>
+        <span class="doc-code" id="viewerPaperCode">—</span>
         <span class="doc-sep">·</span>
-        <span class="doc-name" id="viewerPaperTitle">Theory of Computation (Dec 2023)</span>
+        <span class="doc-name" id="viewerPaperTitle">No paper selected</span>
       </div>
     </div>
 
-    <!-- Page Jump & Zoom +/- with Crisp Icons -->
     <div class="viewer-controls-bar" aria-label="PDF Controls">
-      <button class="ctrl-btn" id="prevPageBtn" type="button" title="Previous Page" aria-label="Previous Page">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
-        <span>Prev</span>
-      </button>
-      <span id="pageIndicator" style="padding:0 4px;font-weight:600;">Page 1 / 4</span>
-      <button class="ctrl-btn" id="nextPageBtn" type="button" title="Next Page" aria-label="Next Page">
-        <span>Next</span>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-      <span style="color:#64748b;">|</span>
-      <button class="ctrl-btn" id="zoomOutBtn" type="button" title="Zoom Out" aria-label="Zoom Out">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-      </button>
+      <button class="ctrl-btn" id="zoomOutBtn" type="button" title="Zoom Out">−</button>
       <span id="zoomIndicator" style="min-width:40px;text-align:center;font-weight:600;">100%</span>
-      <button class="ctrl-btn" id="zoomInBtn" type="button" title="Zoom In" aria-label="Zoom In">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-      </button>
+      <button class="ctrl-btn" id="zoomInBtn" type="button" title="Zoom In">+</button>
     </div>
 
     <div class="toolbar-right">
-      <button class="tool-btn" id="downloadPdfBtn" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Download Paper</span>
-      </button>
-
-      <button class="tool-btn" id="toggleNightModeBtn" type="button" aria-pressed="false" title="Toggle Night Mode">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        <span id="nightModeLabel">Night Mode</span>
-      </button>
-
-      <button class="tool-btn" id="printBtn" type="button" title="Print Question Paper">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        <span>Print</span>
-      </button>
+      <button class="tool-btn" id="downloadPdfBtn" type="button">Download Paper</button>
+      <button class="tool-btn" id="toggleNightModeBtn" type="button" aria-pressed="false"><span id="nightModeLabel">Night Mode</span></button>
+      <button class="tool-btn" id="printBtn" type="button">Print</button>
     </div>
   </header>
 
-  <!-- Single-Page Full-Width Question Paper Viewer on Ruled Notebook Canvas -->
   <main class="viewer-stage">
-    <section class="notebook-half single-notebook-page" aria-label="RGPV Question Paper Viewer">
+    <section class="notebook-half single-notebook-page" aria-label="PDF Viewer">
       <div class="margin-red left-margin" aria-hidden="true"></div>
-      <div class="page-folio">
-        <span id="folioPageLabel">PAGE 01 OF 04 · QUESTION PAPER</span>
-        <span class="folio-code">RGPV / B.TECH / V-SEM</span>
-      </div>
-
       <div class="pdf-canvas-wrap">
         <div class="pdf-zoom-stage" id="pdfZoomStage">
-          <div class="paper-official-header">
-            <div class="uni-banner">RAJIV GANDHI PROUDYOGIKI VISHWAVIDYALAYA, BHOPAL</div>
-            <div class="exam-subbanner">B.Tech. V Semester Examination, December 2023</div>
-            <h1 class="paper-subject-heading" id="paperHeading">CS-501: Theory of Computation</h1>
-            <div class="paper-rules-row">
-              <span>Time: Three Hours</span>
-              <span>Maximum Marks: 70</span>
-            </div>
-            <p class="paper-note">
-              <strong>Note:</strong> Attempt any five questions. All questions carry equal marks (14 marks each).
-            </p>
+          <div id="emptyViewerNotice" style="padding:48px 24px;text-align:center;">
+            <p style="font-size:15px;font-weight:600;color:var(--ink);">No paper loaded.</p>
+            <p style="font-size:13px;color:var(--ink-muted);margin-top:6px;">Select an uploaded paper from the Home archive or upload one in Admin Panel.</p>
           </div>
-
-          <div class="questions-container" id="questionsList" style="margin-top:16px;"></div>
+          <iframe id="pdfFrame" class="hidden" title="Question Paper PDF" style="width:100%;height:760px;border:0;border-radius:8px;background:#fff;"></iframe>
         </div>
       </div>
     </section>
   </main>
 
-  <div id="viewerToast" class="viewer-toast hidden" role="status" aria-live="polite"></div>
   <script src="viewer.js"></script>
 </body>
 </html>
