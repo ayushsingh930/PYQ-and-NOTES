@@ -189,7 +189,8 @@
       card.innerHTML = `
         <div class="pyq-subject-col">
           <div class="pyq-title-row">
-            <h3 class="pyq-title">${paper.code}: ${paper.title} (${paper.session})</h3>
+            <span class="pyq-code-badge">${paper.code}</span>
+            <h3 class="pyq-title">${paper.title}</h3>
             <button
               class="bookmark-btn ${paper.saved ? 'saved' : ''}"
               data-action="bookmark"
@@ -197,17 +198,18 @@
               title="${paper.saved ? 'Remove from Saved Papers' : 'Save Paper'}"
               aria-label="Bookmark ${paper.code}"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="${paper.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${paper.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
               </svg>
             </button>
           </div>
           <div class="pyq-meta-sub">
+            <span class="pyq-year-pill">${paper.session}</span>
             <span class="pyq-exam-tag">${paper.examType}</span>
-            <span>•</span>
+            <span>·</span>
             <span>${paper.marks} Marks</span>
-            <span>•</span>
-            <span>${paper.pages} Pages PDF</span>
+            <span>·</span>
+            <span>${paper.pages} Pages</span>
           </div>
         </div>
 
@@ -218,10 +220,10 @@
         </div>
 
         <div class="pyq-actions-col">
-          <button class="btn-action btn-secondary" data-action="view" data-id="${paper.id}">
+          <button class="btn-action btn-primary" data-action="view" data-id="${paper.id}">
             View Paper
           </button>
-          <button class="btn-action btn-primary" data-action="download" data-id="${paper.id}">
+          <button class="btn-action btn-outline" data-action="download" data-id="${paper.id}">
             Download Paper
           </button>
         </div>
@@ -358,6 +360,15 @@
 
   document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
   document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+
+  const mobileFilterToggle = document.getElementById('mobileFilterToggle');
+  const sidebarCollapsible = document.getElementById('sidebarCollapsible');
+  if (mobileFilterToggle && sidebarCollapsible) {
+    mobileFilterToggle.addEventListener('click', () => {
+      const collapsed = sidebarCollapsible.classList.toggle('is-collapsed');
+      mobileFilterToggle.setAttribute('aria-expanded', String(!collapsed));
+    });
+  }
 
   function openSyllabusModal() {
     openModal(

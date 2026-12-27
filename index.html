@@ -81,12 +81,16 @@
         <div class="notebook-page-edge edge-left" aria-hidden="true"></div>
         <div class="notebook-page-edge edge-right" aria-hidden="true"></div>
 
-        <!-- Left Sidebar: Numbered Notebook Divider Tabs -->
-        <aside class="notebook-sidebar" aria-label="Notebook Index & Filters">
+        <!-- Left Sidebar: Numbered Notebook Divider Tabs (Collapsible on Mobile) -->
+        <aside class="notebook-sidebar" id="notebookSidebar" aria-label="Notebook Index & Filters">
           <div class="sidebar-header">
             <span class="sidebar-label">LAB INDEX</span>
-            <button id="resetFiltersBtn" class="reset-filters-btn" title="Reset all filters">Reset</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="mobileFilterToggle" class="mobile-filter-toggle" type="button" aria-expanded="true">Filters</button>
+              <button id="resetFiltersBtn" class="reset-filters-btn" title="Reset all filters">Reset</button>
+            </div>
           </div>
+          <div class="sidebar-collapsible" id="sidebarCollapsible">
 
           <!-- Divider Tab 01: Branch Selector -->
           <section class="divider-section" aria-labelledby="branch-heading">
@@ -164,6 +168,7 @@
               <span class="stamp-key">SCHEME</span>
               <span class="stamp-val">CBCS / AICTE</span>
             </div>
+          </div>
           </div>
         </aside>
 

@@ -3,10 +3,10 @@
   --navy-desk: #0A1628;
   --navy-desk-deep: #060E1B;
 
-  --paper: #FCFBF7;
-  --paper-line: rgba(37, 99, 235, 0.14);
-  --paper-margin-red: rgba(220, 38, 38, 0.28);
-  --paper-border: #DDD8CA;
+  --paper: #FBFBF8;
+  --paper-line: rgba(37, 99, 235, 0.085);
+  --paper-margin-red: rgba(220, 38, 38, 0.24);
+  --paper-border: rgba(15, 23, 42, 0.09);
 
   --ink: #0F172A;
   --ink-soft: #334155;
@@ -290,11 +290,11 @@ body.night-mode .stack-right {
     repeating-linear-gradient(
       to bottom,
       transparent 0px,
-      transparent 29px,
-      var(--paper-line) 29px,
-      var(--paper-line) 30px
+      transparent 27px,
+      var(--paper-line) 27px,
+      var(--paper-line) 28px
     );
-  background-size: 22px 22px, 100% 30px;
+  background-size: 22px 22px, 100% 28px;
   background-position: 0 0, 0 48px;
   padding: 18px 28px 28px 58px;
   display: flex;

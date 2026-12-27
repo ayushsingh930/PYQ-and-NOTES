@@ -222,14 +222,16 @@ pub fn NotebookBody(
                                             let paper_id = paper.id;
                                             let download_url = format!("{API_BASE}/api/papers/{paper_id}/file?download=true");
                                             let is_saved = move || saved_ids.get().contains(&paper_id);
-                                            let title_str = format!("{}: {} ({})", paper.code, paper.subject, paper.session);
 
                                             view! {
-                                                <article class="gpu-card grid grid-cols-1 md:grid-cols-[1.45fr_1fr_1.2fr] items-center gap-3 rounded-lg border border-slate-300/85 border-l-4 border-l-[#0B192C] bg-white/90 px-4 py-3.5 shadow-sm hover:border-blue-500/50 hover:border-l-blue-700 hover:shadow-md">
+                                                <article class="gpu-card grid grid-cols-1 md:grid-cols-[1.55fr_0.9fr_1.15fr] items-center gap-4 rounded-lg border border-slate-900/10 border-l-[3px] border-l-[#0B192C] bg-white/90 px-4 py-3 shadow-sm hover:border-blue-500/35 hover:border-l-blue-700 hover:shadow-md">
                                                     <div>
-                                                        <div class="flex items-center gap-2">
-                                                            <h3 class="text-sm font-semibold text-slate-900">
-                                                                <HighlightedText text=title_str query=search_query />
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <span class="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#0B192C]">
+                                                                {paper.code.clone()}
+                                                            </span>
+                                                            <h3 class="text-sm font-semibold leading-snug tracking-tight text-slate-900">
+                                                                <HighlightedText text=paper.subject.clone() query=search_query />
                                                             </h3>
                                                             <button
                                                                 type="button"
@@ -248,8 +250,8 @@ pub fn NotebookBody(
                                                                 </svg>
                                                             </button>
                                                         </div>
-                                                        <p class="mt-0.5 font-mono text-[11px] text-slate-500">
-                                                            {format!("{} · {} Marks · RGPV Archive", paper.exam_type, paper.marks)}
+                                                        <p class="mt-1 font-mono text-[11px] tabular-nums text-slate-500">
+                                                            {format!("{} · {} · {} Marks", paper.session, paper.exam_type, paper.marks)}
                                                         </p>
                                                     </div>
 
@@ -268,7 +270,7 @@ pub fn NotebookBody(
                                                     <div class="flex flex-wrap items-center md:justify-end gap-2">
                                                         <button
                                                             type="button"
-                                                            class="gpu-press rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                                            class="gpu-press min-h-[34px] rounded-md bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162f52]"
                                                             on:click=move |_| on_view_paper.call(paper_id)
                                                         >
                                                             "View Paper"
@@ -276,7 +278,7 @@ pub fn NotebookBody(
                                                         <a
                                                             href=download_url
                                                             download
-                                                            class="gpu-press inline-flex items-center rounded-md bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162f52]"
+                                                            class="gpu-press inline-flex min-h-[34px] items-center rounded-md border border-slate-900/20 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#0B192C] hover:bg-slate-100"
                                                         >
                                                             "Download Paper"
                                                         </a>
